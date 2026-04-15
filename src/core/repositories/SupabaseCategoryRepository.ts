@@ -1,0 +1,102 @@
+/**
+ * Supabase Category Repository Implementation
+ *
+ * Implements ICategoryRepository using Supabase Postgres
+ */
+
+import { SupabaseClient } from "@supabase/supabase-js";
+import { ICategoryRepository } from "./interfaces";
+import { Category } from "../domain/types";
+
+export class SupabaseCategoryRepository implements ICategoryRepository {
+  constructor(private readonly supabaseClient: SupabaseClient) {}
+
+  async findAll(): Promise<Category[]> {
+    const { data, error } = await this.supabaseClient
+      .from("categories")
+      .select("*")
+      .order("created_at", { ascending: true });
+
+    if (error) {
+      throw new Error(`Failed to fetch categories: ${error.message}`);
+    }
+
+    return data || [];
+  }
+
+  async findById(categoryId: string): Promise<Category | null> {
+    const { data, error } = await this.supabaseClient
+      .from("categories")
+      .select("*")
+      .eq("id", categoryId)
+      .single();
+
+    if (error && error.code !== "PGRST116") {
+      // PGRST116 = no rows found
+      throw new Error(`Failed to fetch category: ${error.message}`);
+    }
+
+    return data || null;
+  }
+
+  async create(name: string): Promise<Category> {
+    const { data, error } = await this.supabaseClient
+      .from("categories")
+      .insert([{ name: name.trim() }])
+      .select()
+      .single();
+
+    if (error) {
+      if (error.code === "23505") {
+        // Unique constraint violation
+        throw new Error("Category name already exists");
+      }
+      throw new Error(`Failed to create category: ${error.message}`);
+    }
+
+    return data;
+  }
+
+  async update(categoryId: string, name: string): Promise<Category> {
+    const { data, error } = await this.supabaseClient
+      .from("categories")
+      .update({ name: name.trim() })
+      .eq("id", categoryId)
+      .select()
+      .single();
+
+    if (error) {
+      if (error.code === "23505") {
+        // Unique constraint violation
+        throw new Error("Category name already exists");
+      }
+      throw new Error(`Failed to update category: ${error.message}`);
+    }
+
+    return data;
+  }
+
+  async delete(categoryId: string): Promise<void> {
+    const { error } = await this.supabaseClient
+      .from("categories")
+      .delete()
+      .eq("id", categoryId);
+
+    if (error) {
+      throw new Error(`Failed to delete category: ${error.message}`);
+    }
+  }
+
+  async hasProducts(categoryId: string): Promise<boolean> {
+    const { count, error } = await this.supabaseClient
+      .from("products")
+      .select("id", { count: "exact", head: true })
+      .eq("category_id", categoryId);
+
+    if (error) {
+      throw new Error(`Failed to check category products: ${error.message}`);
+    }
+
+    return (count ?? 0) > 0;
+  }
+}
