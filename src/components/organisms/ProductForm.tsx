@@ -147,8 +147,8 @@ export function ProductForm({
         />
       </Field>
 
-      {/* Prices */}
-      <div className="grid grid-cols-2 gap-3">
+      {/* Prices — stack on 320px, side by side on sm+ */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field
           label="Purchase Price ₹"
           hint="Optional"

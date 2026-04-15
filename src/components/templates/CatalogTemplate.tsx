@@ -1,10 +1,10 @@
 /**
  * CatalogTemplate Component
  *
- * Shows each product variant as its own card — image + stock per color.
- * No header — AppShell handles header/sidebar/logout.
- * Mobile: 2-column grid. Tablet: 3 columns. Desktop: 4-5 columns.
- * Pure component: receives data and callbacks, no data fetching.
+ * Variant-per-card inventory grid.
+ * 320px+: 2 columns, horizontal-scroll stat pills.
+ * iPhone safe-area aware.
+ * Pure component: no data fetching.
  */
 
 import React from "react";
@@ -27,30 +27,34 @@ interface CatalogTemplateProps {
   onCreateClick?: () => void;
 }
 
-interface StatPillProps {
+function StatPill({
+  label,
+  value,
+  dotColor,
+  active,
+  onClick,
+}: {
   label: string;
   value: number;
   dotColor: string;
   active?: boolean;
   onClick: () => void;
-}
-
-function StatPill({ label, value, dotColor, active, onClick }: StatPillProps) {
+}) {
   return (
     <button
       onClick={onClick}
-      className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-sm font-medium transition-all ${
+      className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all ${
         active
           ? "bg-primary text-white border-primary shadow-sm"
-          : "bg-white text-foreground border-border hover:border-primary/40"
+          : "bg-white text-foreground border-border"
       }`}
     >
       <span
-        className={`w-2 h-2 rounded-full ${active ? "bg-white" : dotColor}`}
+        className={`w-1.5 h-1.5 rounded-full ${active ? "bg-white" : dotColor}`}
       />
-      <span>{label}</span>
+      {label}
       <span
-        className={`text-xs font-bold px-1.5 py-0.5 rounded-md ${active ? "bg-white/20 text-white" : "bg-secondary text-muted-foreground"}`}
+        className={`text-xs font-bold px-1 py-0.5 rounded ${active ? "bg-white/20 text-white" : "bg-secondary text-muted-foreground"}`}
       >
         {value}
       </span>
@@ -77,77 +81,77 @@ export function CatalogTemplate({
   ).length;
   const hasFilters = !!(filters.search || filters.status);
 
-  const handleStatusFilter = (status: AvailabilityStatus | undefined) => {
+  const setStatus = (status: AvailabilityStatus | undefined) =>
     onFilterChange({ ...filters, status });
-  };
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 py-5 space-y-5">
-      {/* Top row: stat pills + add button */}
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex flex-wrap gap-2">
-          <StatPill
-            label="All"
-            value={total}
-            dotColor="bg-primary"
-            active={!filters.status}
-            onClick={() => handleStatusFilter(undefined)}
-          />
-          <StatPill
-            label="Available"
-            value={available}
-            dotColor="bg-emerald-500"
-            active={filters.status === "Available"}
-            onClick={() => handleStatusFilter("Available")}
-          />
-          <StatPill
-            label="Sold"
-            value={sold}
-            dotColor="bg-rose-500"
-            active={filters.status === "Sold"}
-            onClick={() => handleStatusFilter("Sold")}
-          />
-          <StatPill
-            label="Reserved"
-            value={reserved}
-            dotColor="bg-amber-500"
-            active={filters.status === "Reserved"}
-            onClick={() => handleStatusFilter("Reserved")}
-          />
-        </div>
+    <div className="py-4 space-y-4">
+      {/* Stat pills row — horizontal scroll on 320px, no wrap */}
+      <div className="flex items-center gap-2 overflow-x-auto px-3 sm:px-6 pb-0.5 scrollbar-none">
+        <StatPill
+          label="All"
+          value={total}
+          dotColor="bg-primary"
+          active={!filters.status}
+          onClick={() => setStatus(undefined)}
+        />
+        <StatPill
+          label="Available"
+          value={available}
+          dotColor="bg-emerald-500"
+          active={filters.status === "Available"}
+          onClick={() => setStatus("Available")}
+        />
+        <StatPill
+          label="Sold"
+          value={sold}
+          dotColor="bg-rose-500"
+          active={filters.status === "Sold"}
+          onClick={() => setStatus("Sold")}
+        />
+        <StatPill
+          label="Reserved"
+          value={reserved}
+          dotColor="bg-amber-500"
+          active={filters.status === "Reserved"}
+          onClick={() => setStatus("Reserved")}
+        />
 
         {isAdmin && (
-          <Button
-            onClick={onCreateClick}
-            variant="primary"
-            size="sm"
-            disabled={isLoading}
-          >
-            <svg
-              className="w-4 h-4 mr-1"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2.5}
+          <div className="shrink-0 ml-auto pl-2">
+            <Button
+              onClick={onCreateClick}
+              variant="primary"
+              size="sm"
+              disabled={isLoading}
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 4v16m8-8H4"
-              />
-            </svg>
-            <span className="hidden sm:inline">Add Product</span>
-            <span className="sm:hidden">Add</span>
-          </Button>
+              <svg
+                className="w-3.5 h-3.5 mr-1"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2.5}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 4v16m8-8H4"
+                />
+              </svg>
+              Add
+            </Button>
+          </div>
         )}
       </div>
 
       {/* Search */}
-      <SearchFilterBar filters={filters} onFilterChange={onFilterChange} />
+      <div className="px-3 sm:px-6">
+        <SearchFilterBar filters={filters} onFilterChange={onFilterChange} />
+      </div>
 
       {/* Loading */}
       {isLoading && (
-        <div className="flex items-center justify-center py-20 gap-3">
+        <div className="flex items-center justify-center py-16 gap-3">
           <svg
             className="w-5 h-5 animate-spin text-primary"
             fill="none"
@@ -173,10 +177,10 @@ export function CatalogTemplate({
 
       {/* Empty State */}
       {!isLoading && variants.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <div className="w-20 h-20 bg-secondary rounded-3xl flex items-center justify-center mb-4">
+        <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
+          <div className="w-16 h-16 bg-secondary rounded-2xl flex items-center justify-center mb-3">
             <svg
-              className="w-10 h-10 text-muted-foreground/40"
+              className="w-8 h-8 text-muted-foreground/40"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -189,18 +193,16 @@ export function CatalogTemplate({
               />
             </svg>
           </div>
-          <p className="text-lg font-semibold text-foreground">
+          <p className="text-base font-semibold text-foreground">
             {hasFilters ? "No variants found" : "No products yet"}
           </p>
-          <p className="text-sm text-muted-foreground mt-1 max-w-xs">
-            {hasFilters
-              ? "Try a different search or filter"
-              : "Add your first saree to get started"}
+          <p className="text-sm text-muted-foreground mt-1">
+            {hasFilters ? "Try a different filter" : "Add your first saree"}
           </p>
           {hasFilters && (
             <button
               onClick={() => onFilterChange({})}
-              className="mt-4 text-sm font-semibold text-primary hover:underline"
+              className="mt-3 text-sm font-semibold text-primary"
             >
               Clear filters
             </button>
@@ -210,7 +212,7 @@ export function CatalogTemplate({
               onClick={onCreateClick}
               variant="primary"
               size="sm"
-              className="mt-5"
+              className="mt-4"
             >
               + Add Product
             </Button>
@@ -218,10 +220,10 @@ export function CatalogTemplate({
         </div>
       )}
 
-      {/* Variant Grid */}
+      {/* Grid — 2 cols on 320px, 3 on sm, 4 on lg, 5 on xl */}
       {!isLoading && variants.length > 0 && (
-        <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+        <div className="px-3 sm:px-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4">
             {variants.map((variant) => (
               <ProductCard
                 key={variant.variant_id}
@@ -230,11 +232,11 @@ export function CatalogTemplate({
               />
             ))}
           </div>
-          <p className="text-xs text-center text-muted-foreground pb-4">
-            {variants.length} variant{variants.length !== 1 ? "s" : ""}
-            {hasFilters && " matching filters"}
+          <p className="text-xs text-center text-muted-foreground mt-4 pb-2">
+            {variants.length} item{variants.length !== 1 ? "s" : ""}
+            {hasFilters && " · filtered"}
           </p>
-        </>
+        </div>
       )}
     </div>
   );

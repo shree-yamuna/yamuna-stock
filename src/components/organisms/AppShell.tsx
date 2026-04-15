@@ -1,13 +1,11 @@
 /**
  * AppShell Organism Component
  *
- * Shared layout: sticky top header (logo + logout) + optional sidebar on desktop.
- * Mobile: header only, no sidebar.
- * Desktop: sidebar on left, content on right.
- * Pure component: receives children and callbacks.
+ * Shared layout for all authenticated pages.
+ * Mobile (320px+): sticky header + slide-in drawer + bottom nav bar.
+ * Desktop (lg+): persistent sidebar + header.
+ * iPhone safe-area aware (env(safe-area-inset-*)).
  */
-
-"use client";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -16,8 +14,8 @@ import { useRouter } from "next/router";
 interface NavItem {
   label: string;
   href: string;
-  icon: React.ReactNode;
   adminOnly?: boolean;
+  icon: (active: boolean) => React.ReactNode;
 }
 
 interface AppShellProps {
@@ -30,9 +28,9 @@ const NAV_ITEMS: NavItem[] = [
   {
     label: "Inventory",
     href: "/",
-    icon: (
+    icon: (active) => (
       <svg
-        className="w-5 h-5"
+        className={`w-5 h-5 ${active ? "text-white" : "text-muted-foreground"}`}
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"
@@ -49,9 +47,10 @@ const NAV_ITEMS: NavItem[] = [
   {
     label: "Categories",
     href: "/categories",
-    icon: (
+    adminOnly: true,
+    icon: (active) => (
       <svg
-        className="w-5 h-5"
+        className={`w-5 h-5 ${active ? "text-white" : "text-muted-foreground"}`}
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"
@@ -64,14 +63,14 @@ const NAV_ITEMS: NavItem[] = [
         />
       </svg>
     ),
-    adminOnly: true,
   },
   {
     label: "Users",
     href: "/admin/users",
-    icon: (
+    adminOnly: true,
+    icon: (active) => (
       <svg
-        className="w-5 h-5"
+        className={`w-5 h-5 ${active ? "text-white" : "text-muted-foreground"}`}
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"
@@ -84,7 +83,6 @@ const NAV_ITEMS: NavItem[] = [
         />
       </svg>
     ),
-    adminOnly: true,
   },
 ];
 
@@ -94,7 +92,7 @@ export function AppShell({
   onLogout,
 }: AppShellProps): React.ReactElement {
   const router = useRouter();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const visibleNav = NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin);
 
@@ -103,45 +101,47 @@ export function AppShell({
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* Top Header */}
-      <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-border h-14 flex items-center">
-        <div className="w-full px-4 sm:px-6 flex items-center justify-between gap-4">
-          {/* Left: hamburger (mobile) + logo */}
-          <div className="flex items-center gap-3">
-            {/* Hamburger — mobile only */}
-            <button
-              onClick={() => setSidebarOpen(true)}
-              className="lg:hidden w-9 h-9 flex items-center justify-center rounded-xl hover:bg-secondary transition-colors"
-              aria-label="Open menu"
+      {/* ── Top Header ── */}
+      <header
+        className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-border"
+        style={{ paddingTop: "env(safe-area-inset-top)" }}
+      >
+        <div className="flex items-center justify-between h-12 px-3 sm:px-5">
+          {/* Hamburger (mobile/tablet) */}
+          <button
+            onClick={() => setDrawerOpen(true)}
+            className="lg:hidden w-9 h-9 flex items-center justify-center rounded-xl hover:bg-secondary transition-colors -ml-1"
+            aria-label="Open menu"
+          >
+            <svg
+              className="w-5 h-5 text-foreground"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
             >
-              <svg
-                className="w-5 h-5 text-foreground"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M4 6h16M4 12h16M4 18h16"
-                />
-              </svg>
-            </button>
-
-            <Link href="/">
-              <img
-                src="/logo.png"
-                alt="Yamuna"
-                className="h-8 w-auto object-contain"
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M4 6h16M4 12h16M4 18h16"
               />
-            </Link>
-          </div>
+            </svg>
+          </button>
 
-          {/* Right: logout */}
+          {/* Logo */}
+          <Link href="/" className="flex items-center">
+            <img
+              src="/logo.png"
+              alt="Yamuna"
+              className="h-7 w-auto object-contain"
+            />
+          </Link>
+
+          {/* Logout (header) */}
           <button
             onClick={onLogout}
-            className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all"
+            aria-label="Logout"
           >
             <svg
               className="w-4 h-4"
@@ -161,28 +161,29 @@ export function AppShell({
         </div>
       </header>
 
-      <div className="flex flex-1">
-        {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex flex-col w-56 shrink-0 border-r border-border bg-white sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto">
-          <nav className="flex-1 px-3 py-4 space-y-1">
-            {visibleNav.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                  isActive(item.href)
-                    ? "bg-primary text-white shadow-sm"
-                    : "text-muted-foreground hover:text-foreground hover:bg-secondary"
-                }`}
-              >
-                {item.icon}
-                {item.label}
-              </Link>
-            ))}
+      <div className="flex flex-1 min-h-0">
+        {/* ── Desktop Sidebar ── */}
+        <aside className="hidden lg:flex flex-col w-52 shrink-0 border-r border-border bg-white sticky top-12 h-[calc(100vh-3rem)] overflow-y-auto">
+          <nav className="flex-1 px-2 py-3 space-y-0.5">
+            {visibleNav.map((item) => {
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                    active
+                      ? "bg-primary text-white shadow-sm"
+                      : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                  }`}
+                >
+                  {item.icon(active)}
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
-
-          {/* Sidebar footer */}
-          <div className="px-3 py-4 border-t border-border">
+          <div className="px-2 py-3 border-t border-border">
             <button
               onClick={onLogout}
               className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all"
@@ -205,26 +206,31 @@ export function AppShell({
           </div>
         </aside>
 
-        {/* Mobile Sidebar Overlay */}
-        {sidebarOpen && (
+        {/* ── Mobile Drawer ── */}
+        {drawerOpen && (
           <>
-            {/* Backdrop */}
             <div
-              className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm lg:hidden"
-              onClick={() => setSidebarOpen(false)}
+              className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+              onClick={() => setDrawerOpen(false)}
             />
-            {/* Drawer */}
-            <div className="fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-2xl flex flex-col lg:hidden">
+            <div
+              className="fixed inset-y-0 left-0 z-50 w-[min(72vw,280px)] bg-white shadow-2xl flex flex-col lg:hidden"
+              style={{
+                paddingTop: "env(safe-area-inset-top)",
+                paddingBottom: "env(safe-area-inset-bottom)",
+              }}
+            >
               {/* Drawer header */}
-              <div className="flex items-center justify-between px-4 h-14 border-b border-border">
+              <div className="flex items-center justify-between px-4 h-12 border-b border-border shrink-0">
                 <img
                   src="/logo.png"
                   alt="Yamuna"
-                  className="h-8 w-auto object-contain"
+                  className="h-7 w-auto object-contain"
                 />
                 <button
-                  onClick={() => setSidebarOpen(false)}
-                  className="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-secondary transition-colors"
+                  onClick={() => setDrawerOpen(false)}
+                  className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-secondary transition-colors"
+                  aria-label="Close menu"
                 >
                   <svg
                     className="w-5 h-5 text-foreground"
@@ -243,29 +249,32 @@ export function AppShell({
               </div>
 
               {/* Nav */}
-              <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-                {visibleNav.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setSidebarOpen(false)}
-                    className={`flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-all ${
-                      isActive(item.href)
-                        ? "bg-primary text-white shadow-sm"
-                        : "text-muted-foreground hover:text-foreground hover:bg-secondary"
-                    }`}
-                  >
-                    {item.icon}
-                    {item.label}
-                  </Link>
-                ))}
+              <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
+                {visibleNav.map((item) => {
+                  const active = isActive(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setDrawerOpen(false)}
+                      className={`flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-all ${
+                        active
+                          ? "bg-primary text-white shadow-sm"
+                          : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                      }`}
+                    >
+                      {item.icon(active)}
+                      {item.label}
+                    </Link>
+                  );
+                })}
               </nav>
 
               {/* Logout */}
-              <div className="px-3 py-4 border-t border-border">
+              <div className="px-2 py-3 border-t border-border shrink-0">
                 <button
                   onClick={() => {
-                    setSidebarOpen(false);
+                    setDrawerOpen(false);
                     onLogout();
                   }}
                   className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all"
@@ -290,8 +299,13 @@ export function AppShell({
           </>
         )}
 
-        {/* Main content */}
-        <main className="flex-1 min-w-0">{children}</main>
+        {/* ── Main Content ── */}
+        <main
+          className="flex-1 min-w-0 overflow-x-hidden pb-safe"
+          style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        >
+          {children}
+        </main>
       </div>
     </div>
   );

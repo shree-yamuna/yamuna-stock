@@ -105,18 +105,15 @@ export function ProductCard({
       </div>
 
       {/* INFO — compact, below image */}
-      <div className="px-3 pt-2.5 pb-3 space-y-0.5">
-        <p className="font-bold text-sm text-foreground leading-snug line-clamp-1 group-hover:text-primary transition-colors">
+      <div className="px-2.5 pt-2 pb-2.5 space-y-0.5">
+        <p className="font-bold text-xs text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors">
           {variant.product_name}
         </p>
         <div className="flex items-center justify-between gap-1">
-          <span className="text-xs text-muted-foreground truncate">
+          <span className="text-[11px] text-muted-foreground truncate">
             {variant.color_name}
-            {variant.sku && (
-              <span className="ml-1 font-mono opacity-50">#{variant.sku}</span>
-            )}
           </span>
-          <span className="text-xs font-bold text-foreground shrink-0">
+          <span className="text-[11px] font-bold text-foreground shrink-0">
             ₹{variant.sell_price.toLocaleString("en-IN")}
           </span>
         </div>
