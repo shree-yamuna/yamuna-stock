@@ -12,6 +12,7 @@ import { ConfirmDialog } from "@/components/organisms/ConfirmDialog";
 import { SupabaseProductRepository } from "@/core/repositories/SupabaseProductRepository";
 import { SupabaseVariantRepository } from "@/core/repositories/SupabaseVariantRepository";
 import { SupabaseUserRepository } from "@/core/repositories/SupabaseUserRepository";
+import { compressImage } from "@/core/infrastructure/imageUtils";
 import { ProductService } from "@/core/services/ProductService";
 import { getSupabaseServerClient } from "@/core/infrastructure/supabaseClient";
 import { validateAuthSession } from "@/core/infrastructure/authMiddleware";
@@ -140,14 +141,29 @@ export default function ProductDetailPage({
   };
 
   const handleVariantImageUpload = async (variantId: string, file: File) => {
-    const formData = new FormData();
-    formData.append("image", file);
-    await fetch(`/api/inventory/products/${product.id}/variants/${variantId}`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token()}` },
-      body: formData,
-    });
-    await refreshVariants();
+    setIsLoading(true);
+    try {
+      const compressedFile = await compressImage(file);
+      const formData = new FormData();
+      formData.append("image", compressedFile);
+      
+      const response = await fetch(`/api/inventory/products/${product.id}/variants/${variantId}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token()}` },
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        alert(errorData.error || "Failed to upload image");
+      }
+    } catch (error) {
+      console.error("Upload error:", error);
+      alert("An error occurred during image upload.");
+    } finally {
+      setIsLoading(false);
+      await refreshVariants();
+    }
   };
 
   const handleVariantImageDelete = async (

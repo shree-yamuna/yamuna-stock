@@ -124,10 +124,16 @@ export default async function handleVariantRequest(
           .json({ error: "No image file provided", code: "VALIDATION_ERROR" });
       }
 
-      const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+      const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "image/heic",
+        "image/heif",
+      ];
       if (!allowedTypes.includes(imageFile.mimetype || "")) {
         return void response.status(400).json({
-          error: "Invalid image type. Use JPEG, PNG, or WebP",
+          error: "Invalid image type. Use JPEG, PNG, WebP, or HEIC",
           code: "VALIDATION_ERROR",
         });
       }

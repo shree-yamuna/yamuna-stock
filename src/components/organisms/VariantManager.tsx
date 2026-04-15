@@ -130,6 +130,15 @@ function VariantCard({
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    // Check size before compression to avoid browser memory issues with massive files
+    const MAX_SIZE = 20 * 1024 * 1024; // 20MB
+    if (file.size > MAX_SIZE) {
+      alert("Image is too large. Please select an image smaller than 20MB.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+
     await onImageUpload(file);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
@@ -430,7 +439,7 @@ function VariantCard({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
                 onChange={handleImageSelect}
                 className="hidden"
               />

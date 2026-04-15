@@ -126,10 +126,16 @@ export function validateAvailabilityStatus(status: unknown): ValidationResult {
 
 /**
  * Validates an image MIME type
- * - Accepts: image/jpeg, image/png, image/webp
+ * - Accepts: image/jpeg, image/png, image/webp, image/heic, image/heif
  */
 export function validateImageMimeType(mimeType: string): boolean {
-  const supportedMimeTypes = ["image/jpeg", "image/png", "image/webp"];
+  const supportedMimeTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/heic",
+    "image/heif",
+  ];
   return supportedMimeTypes.includes(mimeType);
 }
 

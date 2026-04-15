@@ -18,8 +18,14 @@ interface ImageUploaderProps {
   error?: string;
 }
 
-const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const ALLOWED_MIME_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/heic",
+  "image/heif",
+];
+const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
 
 export function ImageUploader({
   existingImages = [],
@@ -38,11 +44,11 @@ export function ImageUploader({
   const processFile = (file: File) => {
     setValidationError("");
     if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-      setValidationError("Only JPEG, PNG, or WebP images are allowed.");
+      setValidationError("Only JPEG, PNG, WebP, or HEIC images are allowed.");
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
-      setValidationError("Image must be smaller than 5MB.");
+      setValidationError("Image must be smaller than 20MB.");
       return;
     }
     onUpload(file);
@@ -83,7 +89,7 @@ export function ImageUploader({
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
           onChange={handleFileSelect}
           disabled={isLoading}
           className="hidden"
@@ -115,7 +121,7 @@ export function ImageUploader({
               {isLoading ? "Uploading..." : "Tap to upload or drag & drop"}
             </p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              JPEG, PNG, WebP · Max 5MB
+              JPEG, PNG, WebP, HEIC · Max 20MB
             </p>
           </div>
         </div>
