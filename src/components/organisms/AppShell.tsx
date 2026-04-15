@@ -10,6 +10,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
+import { UserProfile } from "@/core/domain/types";
 
 interface NavItem {
   label: string;
@@ -113,6 +114,23 @@ export function AppShell({
 }: AppShellProps): React.ReactElement {
   const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+
+  // Fetch session on mount to show user info
+  React.useEffect(() => {
+    async function fetchSession() {
+      try {
+        const res = await fetch("/api/auth/session");
+        if (res.ok) {
+          const data = await res.json();
+          setUserProfile(data.userProfile);
+        }
+      } catch (err) {
+        console.error("Failed to fetch session:", err);
+      }
+    }
+    fetchSession();
+  }, []);
 
   const visibleNav = NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin);
 
@@ -157,27 +175,43 @@ export function AppShell({
             />
           </Link>
 
-          {/* Logout (header) */}
-          <button
-            onClick={onLogout}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all"
-            aria-label="Logout"
-          >
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
+          {/* User & Logout (header) */}
+          <div className="flex items-center gap-2 sm:gap-4">
+            {userProfile && (
+              <div className="flex items-center gap-2 pr-3 sm:pr-4 border-r border-border">
+                <div className="flex flex-col">
+                  <span className="text-xs font-bold text-foreground truncate max-w-[100px]">
+                    {userProfile.display_name ||
+                      userProfile.email.split("@")[0]}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground uppercase font-medium leading-none">
+                    {userProfile.role}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <button
+              onClick={onLogout}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all font-inter"
+              aria-label="Logout"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-              />
-            </svg>
-            <span className="hidden sm:inline">Logout</span>
-          </button>
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+                />
+              </svg>
+              <span className="hidden sm:inline">Logout</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -203,6 +237,28 @@ export function AppShell({
               );
             })}
           </nav>
+
+          {userProfile && (
+            <div className="px-3 py-4 border-t border-border bg-secondary/10">
+              <div className="flex items-center gap-3">
+                <div className="shrink-0 w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-white text-sm font-bold shadow-sm">
+                  {userProfile.display_name?.charAt(0) ||
+                    userProfile.email?.charAt(0)}
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <p className="text-sm font-bold text-foreground truncate">
+                    {userProfile.display_name ||
+                      userProfile.email.split("@")[0]}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground truncate flex items-center gap-1">
+                    <span className="w-1 h-1 rounded-full bg-emerald-500" />
+                    {userProfile.email}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="px-2 py-3 border-t border-border">
             <button
               onClick={onLogout}
