@@ -18,6 +18,7 @@ import type {
   AvailabilityStatus,
   Category,
   ProductVariantDetail,
+  InventoryAnalytics,
 } from "../domain/types";
 
 export class SupabaseProductRepository implements IProductRepository {
@@ -293,5 +294,83 @@ export class SupabaseProductRepository implements IProductRepository {
       .eq("id", productId);
 
     if (error) throw new Error(`Failed to delete product: ${error.message}`);
+  }
+
+  async getAnalyticsSummary(): Promise<InventoryAnalytics> {
+    // Fetch all products with their variants and categories
+    const { data, error } = await this.supabaseClient
+      .from("products")
+      .select(`
+        id, purchase_price, sell_price, category_id,
+        categories(id, name),
+        product_variants(stock_count, availability_status, sell_price)
+      `);
+
+    if (error) throw new Error(`Failed to fetch analytics data: ${error.message}`);
+
+    const products = data || [];
+    
+    let totalProducts = products.length;
+    let totalVariants = 0;
+    let totalItems = 0;
+    let lowStockVariants = 0;
+    let outOfStockVariants = 0;
+    let totalInventoryValuePurchase = 0;
+    let totalInventoryValueSell = 0;
+
+    const categoryMap = new Map<string, { id: string; name: string; count: number }>();
+    const statusCounts: Record<AvailabilityStatus, number> = {
+      Available: 0,
+      Sold: 0,
+      Reserved: 0,
+    };
+
+    for (const prod of products) {
+      const variants = (prod.product_variants as any[]) || [];
+      totalVariants += variants.length;
+
+      const category = prod.categories as any;
+      if (category) {
+        const existing = categoryMap.get(category.id);
+        if (existing) {
+          existing.count++;
+        } else {
+          categoryMap.set(category.id, { id: category.id, name: category.name, count: 1 });
+        }
+      }
+
+      for (const v of variants) {
+        const stock = v.stock_count || 0;
+        totalItems += stock;
+        
+        if (stock === 0) outOfStockVariants++;
+        else if (stock <= 5) lowStockVariants++;
+
+        if (v.availability_status) {
+          statusCounts[v.availability_status as AvailabilityStatus]++;
+        }
+
+        // Financials
+        totalInventoryValuePurchase += (prod.purchase_price || 0) * stock;
+        const effectiveSellPrice = v.sell_price ?? prod.sell_price ?? 0;
+        totalInventoryValueSell += effectiveSellPrice * stock;
+      }
+    }
+
+    return {
+      totalProducts,
+      totalVariants,
+      totalItems,
+      lowStockVariants,
+      outOfStockVariants,
+      totalInventoryValuePurchase,
+      totalInventoryValueSell,
+      potentialProfit: totalInventoryValueSell - totalInventoryValuePurchase,
+      categoryDistribution: Array.from(categoryMap.values()).sort((a, b) => b.count - a.count),
+      statusDistribution: Object.entries(statusCounts).map(([status, count]) => ({
+        status: status as AvailabilityStatus,
+        count,
+      })),
+    };
   }
 }

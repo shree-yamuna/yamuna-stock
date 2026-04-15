@@ -126,6 +126,30 @@ export interface ProductFilters {
   status?: AvailabilityStatus;
 }
 
+export interface CategoryDistribution {
+  id: string;
+  name: string;
+  count: number;
+}
+
+export interface StatusDistribution {
+  status: AvailabilityStatus;
+  count: number;
+}
+
+export interface InventoryAnalytics {
+  totalProducts: number;
+  totalVariants: number;
+  totalItems: number; // total stock across all variants
+  lowStockVariants: number;
+  outOfStockVariants: number;
+  totalInventoryValuePurchase: number;
+  totalInventoryValueSell: number;
+  potentialProfit: number;
+  categoryDistribution: CategoryDistribution[];
+  statusDistribution: StatusDistribution[];
+}
+
 export interface ApiError {
   error: string;
   code: string;

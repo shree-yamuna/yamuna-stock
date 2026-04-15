@@ -21,6 +21,7 @@ import {
   ProductVariantDetail,
   CreateVariantInput,
   UpdateVariantInput,
+  InventoryAnalytics,
 } from "../domain/types";
 
 /**
@@ -44,6 +45,7 @@ export interface IProductRepository {
   create(data: CreateProductInput): Promise<Product>;
   update(productId: string, data: UpdateProductInput): Promise<Product>;
   delete(productId: string): Promise<void>;
+  getAnalyticsSummary(): Promise<InventoryAnalytics>;
 }
 
 /**

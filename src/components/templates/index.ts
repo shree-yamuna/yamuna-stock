@@ -10,3 +10,4 @@ export { ProductDetailTemplate } from "./ProductDetailTemplate";
 export { FormTemplate } from "./FormTemplate";
 export { LoginTemplate } from "./LoginTemplate";
 export { UserManagementTemplate } from "./UserManagementTemplate";
+export { AnalyticsDashboardTemplate } from "./AnalyticsDashboardTemplate";
