@@ -16,3 +16,4 @@ export { ConfirmDialog } from "./ConfirmDialog";
 export { LoginForm } from "./LoginForm";
 export { UserManagementTable } from "./UserManagementTable";
 export { VariantManager } from "./VariantManager";
+export { AppShell } from "./AppShell";
