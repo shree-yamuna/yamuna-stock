@@ -60,6 +60,7 @@ export function VariantImageCard({
             alt={`${variant.color_name} variant`}
             fill
             objectFit="cover"
+            sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 22vw"
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-muted-foreground/30">
@@ -202,6 +203,7 @@ export function ProductCatalogCard({
               width={56}
               height={56}
               objectFit="cover"
+              sizes="56px"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-muted-foreground/30">

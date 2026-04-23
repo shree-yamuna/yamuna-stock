@@ -2,8 +2,9 @@
  * Image Atom Component
  *
  * Wrapper around next/image with alt text enforcement.
+ * Uses Next.js image optimization for automatic WebP conversion,
+ * responsive sizing, and lazy loading.
  * Pure component: props in, JSX out, no business logic.
- * Enforces accessibility best practices.
  */
 
 import React from "react";
@@ -18,6 +19,8 @@ interface ImageProps {
   priority?: boolean;
   fill?: boolean;
   objectFit?: "contain" | "cover" | "fill" | "scale-down";
+  sizes?: string;
+  quality?: number;
 }
 
 export function Image({
@@ -29,30 +32,44 @@ export function Image({
   priority = false,
   fill = false,
   objectFit = "cover",
+  sizes,
+  quality = 75,
 }: ImageProps): React.ReactElement {
-  // Enforce alt text is not empty
   if (!alt || alt.trim().length === 0) {
     console.warn(
       `Image component: alt text is required for accessibility. src: ${src}`,
     );
   }
 
-  const imageProps: any = {
-    src,
-    alt,
-    className,
-    priority,
-    unoptimized: true, // Bypass Next.js image optimization for debugging
-  };
-
-
   if (fill) {
-    imageProps.fill = true;
-    imageProps.style = { objectFit };
-  } else {
-    imageProps.width = width || 300;
-    imageProps.height = height || 300;
+    return (
+      <NextImage
+        src={src}
+        alt={alt}
+        className={className}
+        priority={priority}
+        quality={quality}
+        loading={priority ? undefined : "lazy"}
+        fill
+        style={{ objectFit }}
+        sizes={
+          sizes || "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+        }
+      />
+    );
   }
 
-  return <NextImage {...imageProps} />;
+  return (
+    <NextImage
+      src={src}
+      alt={alt}
+      className={className}
+      priority={priority}
+      quality={quality}
+      loading={priority ? undefined : "lazy"}
+      width={width || 300}
+      height={height || 300}
+      sizes={sizes}
+    />
+  );
 }

@@ -5,16 +5,9 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   reactStrictMode: true,
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "mcgujasutgciaeaweqbw.supabase.co",
-        port: "",
-        pathname: "/storage/v1/object/public/**",
-      },
-    ],
+    loader: "custom",
+    loaderFile: "./src/core/infrastructure/supabaseImageLoader.ts",
   },
 };
 
 export default nextConfig;
-
