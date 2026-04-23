@@ -100,7 +100,11 @@ export const getServerSideProps: GetServerSideProps<
     const productRepository = new SupabaseProductRepository(
       supabaseServerClient,
     );
-    const product = await productRepository.findById(id);
+    const organizationId = authResult.userProfile.organization_id;
+    if (!organizationId) {
+      return { redirect: { destination: "/login", permanent: false } };
+    }
+    const product = await productRepository.findById(id, organizationId);
 
     if (!product) return { notFound: true };
 

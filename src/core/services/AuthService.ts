@@ -6,7 +6,7 @@
  * Depends on IUserRepository interface only (dependency inversion)
  */
 
-import { IUserRepository } from "../repositories/interfaces";
+import { IUserRepository, IOrganizationRepository } from "../repositories/interfaces";
 import { UserProfile, UserRole } from "../domain/types";
 
 /**
@@ -30,7 +30,10 @@ export class UserNotFoundError extends Error {
 }
 
 export class AuthService {
-  constructor(private readonly userRepository: IUserRepository) {}
+  constructor(
+    private readonly userRepository: IUserRepository,
+    private readonly organizationRepository: IOrganizationRepository,
+  ) {}
 
   /**
    * Find a user profile by Supabase auth ID
@@ -55,16 +58,33 @@ export class AuthService {
     authId: string,
     email: string,
     displayName: string,
+    organizationId?: string,
   ): Promise<UserProfile> {
-    return this.userRepository.create(authId, email, displayName);
+    let finalOrganizationId = organizationId;
+
+    if (!finalOrganizationId) {
+      // 1. Create a new organization for the new user if none provided
+      const organizationName = `${displayName.split(" ")[0]}'s Organization`;
+      const organization =
+        await this.organizationRepository.create(organizationName);
+      finalOrganizationId = organization.id;
+    }
+
+    // 2. Create the user profile linked to the organization
+    return this.userRepository.create(
+      authId,
+      email,
+      displayName,
+      finalOrganizationId,
+    );
   }
 
   /**
    * Retrieve all user profiles
    * Admin-only operation
    */
-  async findAllUserProfiles(): Promise<UserProfile[]> {
-    return this.userRepository.findAll();
+  async findAllUserProfiles(organizationId: string): Promise<UserProfile[]> {
+    return this.userRepository.findAll(organizationId);
   }
 
   /**
@@ -81,6 +101,7 @@ export class AuthService {
     userId: string,
     newRole: UserRole,
     requestingUserId: string,
+    organizationId: string,
   ): Promise<UserProfile> {
     // Prevent self-demotion: admin cannot change their own role to "user"
     if (userId === requestingUserId && newRole === "user") {
@@ -89,15 +110,15 @@ export class AuthService {
       );
     }
 
-    return this.userRepository.updateRole(userId, newRole);
+    return this.userRepository.updateRole(userId, newRole, organizationId);
   }
 
   /**
    * Delete a user profile
    * Admin-only operation
    */
-  async deleteUserProfile(userId: string): Promise<void> {
-    return this.userRepository.delete(userId);
+  async deleteUserProfile(userId: string, organizationId: string): Promise<void> {
+    return this.userRepository.delete(userId, organizationId);
   }
 
   /**

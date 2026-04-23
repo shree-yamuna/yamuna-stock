@@ -241,11 +241,21 @@ export const getServerSideProps: GetServerSideProps<
       supabaseServerClient,
     );
     const productService = new ProductService(productRepository);
+    const organizationId = authResult.userProfile.organization_id;
 
-    const product = await productService.findProductById(id);
+    if (!organizationId) {
+      return {
+        redirect: {
+          destination: "/login",
+          permanent: false,
+        },
+      };
+    }
+
+    const product = await productService.findProductById(id, organizationId);
     if (!product) return { notFound: true };
 
-    const variants = await variantRepository.findByProductId(id);
+    const variants = await variantRepository.findByProductId(id, organizationId);
     product.variants = variants;
 
     return {

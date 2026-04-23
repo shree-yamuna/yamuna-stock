@@ -57,6 +57,16 @@ export default async function handleCategoryManagementRequest(
       return;
     }
 
+    const organizationId = authResult.user?.organization_id;
+
+    if (!organizationId) {
+      response.status(400).json({
+        error: "User has no organization associated",
+        code: "ORGANIZATION_MISSING",
+      });
+      return;
+    }
+
     // Handle GET — List all categories (auth required)
     if (request.method === "GET") {
       const categoryRepository = new SupabaseCategoryRepository(
@@ -67,7 +77,7 @@ export default async function handleCategoryManagementRequest(
         new SupabaseProductRepository(supabaseServerClient),
       );
 
-      const categories = await categoryService.findAllCategories();
+      const categories = await categoryService.findAllCategories(organizationId);
 
       response.status(200).json(categories);
       return;
@@ -99,7 +109,7 @@ export default async function handleCategoryManagementRequest(
         new SupabaseProductRepository(supabaseServerClient),
       );
 
-      const newCategory = await categoryService.createCategory(name.trim());
+      const newCategory = await categoryService.createCategory(name.trim(), organizationId);
 
       response.status(201).json(newCategory);
       return;

@@ -42,8 +42,17 @@ export default async function handler(
 
     const productRepository = new SupabaseProductRepository(supabase);
     const analyticsService = new AnalyticsService(productRepository);
+    const organizationId = authResult.user?.organization_id;
 
-    const analytics = await analyticsService.getInventorySummary();
+    if (!organizationId) {
+      return res.status(400).json({
+        error: "User has no organization associated",
+        code: "ORGANIZATION_MISSING",
+      });
+    }
+
+    // Pass organization_id from the authenticated user
+    const analytics = await analyticsService.getInventorySummary(organizationId);
 
     return res.status(200).json(analytics);
   } catch (error: any) {

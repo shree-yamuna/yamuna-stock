@@ -8,6 +8,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { getSupabaseServerClient } from "@/core/infrastructure/supabaseClient";
 import { SupabaseUserRepository } from "@/core/repositories/SupabaseUserRepository";
+import { SupabaseOrganizationRepository } from "@/core/repositories/SupabaseOrganizationRepository";
 import { AuthService } from "@/core/services/AuthService";
 import {
   validateAuthSession,
@@ -23,6 +24,7 @@ interface UserProfile {
   email: string;
   display_name: string;
   role: string;
+  organization_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -58,6 +60,7 @@ export default async function handleUserDetailRequest(
 
     const supabaseServerClient = getSupabaseServerClient();
     const userRepository = new SupabaseUserRepository(supabaseServerClient);
+    const organizationRepository = new SupabaseOrganizationRepository(supabaseServerClient);
 
     // Validate authentication
     const authResult = await validateAuthSession(
@@ -86,7 +89,16 @@ export default async function handleUserDetailRequest(
         return;
       }
 
-      const authService = new AuthService(userRepository);
+      const authService = new AuthService(userRepository, organizationRepository);
+      const organizationId = authResult.userProfile?.organization_id;
+
+      if (!organizationId) {
+        response.status(400).json({
+          error: "Admin has no organization associated",
+          code: "ORGANIZATION_MISSING",
+        });
+        return;
+      }
 
       try {
         // Update role (prevents self-demotion)
@@ -94,6 +106,7 @@ export default async function handleUserDetailRequest(
           id,
           request.body.role,
           authResult.authId || "",
+          organizationId,
         );
 
         response.status(200).json(updatedUserProfile);
@@ -117,10 +130,19 @@ export default async function handleUserDetailRequest(
         return;
       }
 
-      const authService = new AuthService(userRepository);
+      const authService = new AuthService(userRepository, organizationRepository);
+      const organizationId = authResult.userProfile?.organization_id;
+
+      if (!organizationId) {
+        response.status(400).json({
+          error: "Admin has no organization associated",
+          code: "ORGANIZATION_MISSING",
+        });
+        return;
+      }
 
       // Delete user profile
-      await authService.deleteUserProfile(id);
+      await authService.deleteUserProfile(id, organizationId);
 
       // TODO: Delete user from Supabase Auth (requires admin API)
       // This would need to be done via Supabase admin API

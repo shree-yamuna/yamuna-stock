@@ -27,19 +27,20 @@ export class ProductNotFoundError extends Error {
 export class ProductService {
   constructor(private readonly productRepository: IProductRepository) {}
 
-  async createProduct(input: CreateProductInput): Promise<Product> {
+  async createProduct(input: CreateProductInput, organizationId: string): Promise<Product> {
     const validation = validateProductInput(input);
     if (!validation.valid) {
       throw new Error(validation.errors?.join(", ") || "Invalid product input");
     }
-    return this.productRepository.create(input);
+    return this.productRepository.create(input, organizationId);
   }
 
   async updateProduct(
     productId: string,
     input: UpdateProductInput,
+    organizationId: string,
   ): Promise<Product> {
-    const product = await this.productRepository.findById(productId);
+    const product = await this.productRepository.findById(productId, organizationId);
     if (!product) {
       throw new ProductNotFoundError(productId);
     }
@@ -56,22 +57,22 @@ export class ProductService {
       }
     }
 
-    return this.productRepository.update(productId, input);
+    return this.productRepository.update(productId, input, organizationId);
   }
 
-  async deleteProduct(productId: string): Promise<void> {
-    const product = await this.productRepository.findById(productId);
+  async deleteProduct(productId: string, organizationId: string): Promise<void> {
+    const product = await this.productRepository.findById(productId, organizationId);
     if (!product) {
       throw new ProductNotFoundError(productId);
     }
-    await this.productRepository.delete(productId);
+    await this.productRepository.delete(productId, organizationId);
   }
 
-  async findProductById(productId: string): Promise<ProductDetail | null> {
-    return this.productRepository.findById(productId);
+  async findProductById(productId: string, organizationId: string): Promise<ProductDetail | null> {
+    return this.productRepository.findById(productId, organizationId);
   }
 
-  async findAllProducts(filters?: ProductFilters): Promise<ProductListItem[]> {
-    return this.productRepository.findAll(filters);
+  async findAllProducts(organizationId: string, filters?: ProductFilters): Promise<ProductListItem[]> {
+    return this.productRepository.findAll(organizationId, filters);
   }
 }

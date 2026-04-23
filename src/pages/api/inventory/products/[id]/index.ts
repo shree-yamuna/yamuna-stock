@@ -72,9 +72,18 @@ export default async function handleProductDetailRequest(
       supabaseServerClient,
     );
     const productService = new ProductService(productRepository);
+    const organizationId = authResult.user?.organization_id;
+
+    if (!organizationId) {
+      response.status(400).json({
+        error: "User has no organization associated",
+        code: "ORGANIZATION_MISSING",
+      });
+      return;
+    }
 
     if (request.method === "GET") {
-      const product = await productService.findProductById(id);
+      const product = await productService.findProductById(id, organizationId);
 
       if (!product) {
         response.status(404).json({
@@ -142,9 +151,9 @@ export default async function handleProductDetailRequest(
           typeof body.category_id === "string" ? body.category_id : undefined;
       }
 
-      await productService.updateProduct(id, updateInput);
+      await productService.updateProduct(id, updateInput, organizationId);
 
-      const updatedProduct = await productService.findProductById(id);
+      const updatedProduct = await productService.findProductById(id, organizationId);
       if (!updatedProduct) {
         response
           .status(404)
@@ -161,7 +170,7 @@ export default async function handleProductDetailRequest(
         return;
       }
 
-      await productService.deleteProduct(id);
+      await productService.deleteProduct(id, organizationId);
       response.status(200).json({ message: "Product deleted successfully" });
       return;
     }

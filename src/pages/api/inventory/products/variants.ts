@@ -39,6 +39,14 @@ export default async function handleVariantCatalogRequest(
     if (!requireAuth(authResult, response)) return;
 
     const productRepo = new SupabaseProductRepository(supabase);
+    const organizationId = authResult.user?.organization_id;
+
+    if (!organizationId) {
+      return void response.status(400).json({
+        error: "User has no organization associated",
+        code: "ORGANIZATION_MISSING",
+      });
+    }
 
     const filters = {
       search:
@@ -51,7 +59,7 @@ export default async function handleVariantCatalogRequest(
           : undefined,
     };
 
-    const variants = await productRepo.findAllVariants(filters);
+    const variants = await productRepo.findAllVariants(organizationId, filters);
     return void response.status(200).json(variants);
   } catch (error) {
     console.error("Variant catalog error:", error);

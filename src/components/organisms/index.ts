@@ -6,6 +6,7 @@
  */
 
 export { ProductCard } from "./ProductCard";
+export { ProductCatalogCard, VariantImageCard } from "./ProductCatalogCard";
 export { ProductListRow } from "./ProductListRow";
 export { ProductForm } from "./ProductForm";
 export { ImageUploader } from "./ImageUploader";

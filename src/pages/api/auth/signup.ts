@@ -5,6 +5,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { supabaseClient } from "@/core/infrastructure/supabaseClient";
 import { SupabaseUserRepository } from "@/core/repositories/SupabaseUserRepository";
+import { SupabaseOrganizationRepository } from "@/core/repositories/SupabaseOrganizationRepository";
 import { AuthService } from "@/core/services/AuthService";
 
 interface SignupRequestBody {
@@ -66,7 +67,8 @@ export default async function handleSignupRequest(
 
     // 2. Create user profile using Repository and Service
     const userRepository = new SupabaseUserRepository(supabaseClient);
-    const authService = new AuthService(userRepository);
+    const organizationRepository = new SupabaseOrganizationRepository(supabaseClient);
+    const authService = new AuthService(userRepository, organizationRepository);
 
     await authService.createUserProfile(
       data.user.id,

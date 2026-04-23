@@ -21,6 +21,10 @@ export { UserRoleBadge } from "./molecules/UserRoleBadge";
 
 // Organisms
 export { ProductCard } from "./organisms/ProductCard";
+export {
+  ProductCatalogCard,
+  VariantImageCard,
+} from "./organisms/ProductCatalogCard";
 export { ProductListRow } from "./organisms/ProductListRow";
 export { ProductForm } from "./organisms/ProductForm";
 export { ImageUploader } from "./organisms/ImageUploader";

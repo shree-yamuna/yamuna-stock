@@ -40,6 +40,7 @@ export class ImageService {
       mimetype: string;
       originalname: string;
     },
+    organizationId: string,
     displayOrder?: number,
   ): Promise<VariantImage> {
     // Validate MIME type
@@ -53,6 +54,7 @@ export class ImageService {
       file.buffer,
       file.originalname,
       file.mimetype,
+      organizationId,
     );
   }
 
@@ -60,8 +62,8 @@ export class ImageService {
    * Delete a product image
    * @param imageId - ID of the image to delete
    */
-  async deleteProductImage(imageId: string): Promise<void> {
-    await this.imageRepository.delete(imageId);
+  async deleteProductImage(imageId: string, organizationId: string): Promise<void> {
+    await this.imageRepository.delete(imageId, organizationId);
   }
 
   /**
@@ -69,15 +71,15 @@ export class ImageService {
    * @param productId - ID of the product
    * @returns Array of product images
    */
-  async findImagesByProductId(productId: string): Promise<VariantImage[]> {
-    return this.imageRepository.findByProductId(productId);
+  async findImagesByProductId(productId: string, organizationId: string): Promise<VariantImage[]> {
+    return this.imageRepository.findByProductId(productId, organizationId);
   }
 
   /**
    * Delete all images for a product
    * @param productId - ID of the product
    */
-  async deleteAllProductImages(productId: string): Promise<void> {
-    await this.imageRepository.deleteAllForProduct(productId);
+  async deleteAllProductImages(productId: string, organizationId: string): Promise<void> {
+    await this.imageRepository.deleteAllForProduct(productId, organizationId);
   }
 }

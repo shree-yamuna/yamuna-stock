@@ -12,6 +12,7 @@ import { useRouter } from "next/router";
 import type { GetServerSideProps } from "next";
 import { UserManagementTemplate } from "@/components/templates/UserManagementTemplate";
 import { SupabaseUserRepository } from "@/core/repositories/SupabaseUserRepository";
+import { SupabaseOrganizationRepository } from "@/core/repositories/SupabaseOrganizationRepository";
 import { AuthService } from "@/core/services/AuthService";
 import { getSupabaseServerClient } from "@/core/infrastructure/supabaseClient";
 import { validateAuthSession } from "@/core/infrastructure/authMiddleware";
@@ -169,9 +170,22 @@ export const getServerSideProps: GetServerSideProps<
       };
     }
 
-    // Fetch all users
-    const authService = new AuthService(userRepository);
-    const users = await authService.findAllUserProfiles();
+    // Fetch only users from the same organization
+    const organizationRepository = new SupabaseOrganizationRepository(supabaseServerClient);
+    const authService = new AuthService(userRepository, organizationRepository);
+    const organizationId = authResult.userProfile.organization_id;
+
+    if (!organizationId) {
+      console.error("User profile missing organization_id");
+      return {
+        redirect: {
+          destination: "/",
+          permanent: false,
+        },
+      };
+    }
+
+    const users = await authService.findAllUserProfiles(organizationId);
 
     return {
       props: {

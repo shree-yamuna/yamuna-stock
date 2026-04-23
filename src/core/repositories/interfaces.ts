@@ -22,30 +22,48 @@ import {
   CreateVariantInput,
   UpdateVariantInput,
   InventoryAnalytics,
+  Organization,
 } from "../domain/types";
 
 /**
  * Category repository interface
  */
 export interface ICategoryRepository {
-  findAll(): Promise<Category[]>;
-  findById(categoryId: string): Promise<Category | null>;
-  create(name: string): Promise<Category>;
-  update(categoryId: string, name: string): Promise<Category>;
-  delete(categoryId: string): Promise<void>;
-  hasProducts(categoryId: string): Promise<boolean>;
+  findAll(organizationId: string): Promise<Category[]>;
+  findById(
+    categoryId: string,
+    organizationId: string,
+  ): Promise<Category | null>;
+  create(name: string, organizationId: string): Promise<Category>;
+  update(
+    categoryId: string,
+    name: string,
+    organizationId: string,
+  ): Promise<Category>;
+  delete(categoryId: string, organizationId: string): Promise<void>;
+  hasProducts(categoryId: string, organizationId: string): Promise<boolean>;
 }
 
 /**
  * Product repository interface
  */
 export interface IProductRepository {
-  findAll(filters?: ProductFilters): Promise<ProductListItem[]>;
-  findById(productId: string): Promise<ProductDetail | null>;
-  create(data: CreateProductInput): Promise<Product>;
-  update(productId: string, data: UpdateProductInput): Promise<Product>;
-  delete(productId: string): Promise<void>;
-  getAnalyticsSummary(): Promise<InventoryAnalytics>;
+  findAll(
+    organizationId: string,
+    filters?: ProductFilters,
+  ): Promise<ProductListItem[]>;
+  findById(
+    productId: string,
+    organizationId: string,
+  ): Promise<ProductDetail | null>;
+  create(data: CreateProductInput, organizationId: string): Promise<Product>;
+  update(
+    productId: string,
+    data: UpdateProductInput,
+    organizationId: string,
+  ): Promise<Product>;
+  delete(productId: string, organizationId: string): Promise<void>;
+  getAnalyticsSummary(organizationId: string): Promise<InventoryAnalytics>;
 }
 
 /**
@@ -57,10 +75,14 @@ export interface IImageRepository {
     file: Buffer,
     filename: string,
     mimeType: string,
+    organizationId: string,
   ): Promise<VariantImage>;
-  delete(imageId: string): Promise<void>;
-  deleteAllForProduct(productId: string): Promise<void>;
-  findByProductId(productId: string): Promise<VariantImage[]>;
+  delete(imageId: string, organizationId: string): Promise<void>;
+  deleteAllForProduct(productId: string, organizationId: string): Promise<void>;
+  findByProductId(
+    productId: string,
+    organizationId: string,
+  ): Promise<VariantImage[]>;
 }
 
 /**
@@ -69,31 +91,67 @@ export interface IImageRepository {
 export interface IUserRepository {
   findByAuthId(authId: string): Promise<UserProfile | null>;
   findById(userId: string): Promise<UserProfile | null>;
-  findAll(): Promise<UserProfile[]>;
+  findAll(organizationId: string): Promise<UserProfile[]>;
   create(
     authId: string,
     email: string,
     displayName: string,
+    organizationId: string,
+    role?: UserRole,
   ): Promise<UserProfile>;
-  updateRole(userId: string, role: UserRole): Promise<UserProfile>;
-  delete(userId: string): Promise<void>;
+  updateRole(
+    userId: string,
+    role: UserRole,
+    organizationId: string,
+  ): Promise<UserProfile>;
+  delete(userId: string, organizationId: string): Promise<void>;
+}
+
+/**
+ * Organization repository interface
+ */
+export interface IOrganizationRepository {
+  findById(id: string): Promise<Organization | null>;
+  create(name: string): Promise<Organization>;
+  update(id: string, name: string): Promise<Organization>;
+  delete(id: string): Promise<void>;
 }
 
 /**
  * Variant repository interface
  */
 export interface IVariantRepository {
-  findByProductId(productId: string): Promise<ProductVariantDetail[]>;
-  findById(variantId: string): Promise<ProductVariantDetail | null>;
-  create(productId: string, data: CreateVariantInput): Promise<ProductVariant>;
-  update(variantId: string, data: UpdateVariantInput): Promise<ProductVariant>;
-  delete(variantId: string): Promise<void>;
+  findByProductId(
+    productId: string,
+    organizationId: string,
+  ): Promise<ProductVariantDetail[]>;
+  findById(
+    variantId: string,
+    organizationId: string,
+  ): Promise<ProductVariantDetail | null>;
+  create(
+    productId: string,
+    data: CreateVariantInput,
+    organizationId: string,
+  ): Promise<ProductVariant>;
+  update(
+    variantId: string,
+    data: UpdateVariantInput,
+    organizationId: string,
+  ): Promise<ProductVariant>;
+  delete(variantId: string, organizationId: string): Promise<void>;
+  decrementStock(
+    variantId: string,
+    quantity: number,
+    organizationId: string,
+  ): Promise<ProductVariant>;
   uploadImage(
     variantId: string,
     productId: string,
     file: Buffer,
     filename: string,
     mimeType: string,
+    organizationId: string,
   ): Promise<VariantImage>;
-  deleteImage(imageId: string): Promise<void>;
+  deleteImage(imageId: string, organizationId: string): Promise<void>;
 }

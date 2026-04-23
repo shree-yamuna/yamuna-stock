@@ -58,14 +58,27 @@ export default async function handleProductManagementRequest(
       supabaseServerClient,
     );
     const productService = new ProductService(productRepository);
+    const organizationId = authResult.user?.organization_id;
+
+    if (!organizationId) {
+      response.status(400).json({
+        error: "User has no organization associated",
+        code: "ORGANIZATION_MISSING",
+      });
+      return;
+    }
+
+    const { search, status } = request.query;
+    const filters: ProductFilters = {
+      search: typeof search === "string" ? search : undefined,
+      status:
+        status === "Available" || status === "Sold" || status === "Reserved"
+          ? status
+          : undefined,
+    };
 
     if (request.method === "GET") {
-      const filters: ProductFilters = {};
-      if (request.query.search && typeof request.query.search === "string") {
-        filters.search = request.query.search;
-      }
-
-      const products = await productService.findAllProducts(filters);
+      const products = await productService.findAllProducts(organizationId, filters);
       response.status(200).json(products);
       return;
     }
@@ -112,7 +125,7 @@ export default async function handleProductManagementRequest(
           typeof body.category_id === "string" ? body.category_id : undefined,
       };
 
-      const newProduct = await productService.createProduct(productInput);
+      const newProduct = await productService.createProduct(productInput, organizationId);
       response.status(201).json(newProduct);
       return;
     }

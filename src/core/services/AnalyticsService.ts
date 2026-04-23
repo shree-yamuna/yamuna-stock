@@ -14,7 +14,7 @@ export class AnalyticsService {
   /**
    * Get comprehensive inventory analytics summary
    */
-  async getInventorySummary(): Promise<InventoryAnalytics> {
-    return this.productRepository.getAnalyticsSummary();
+  async getInventorySummary(organizationId: string): Promise<InventoryAnalytics> {
+    return this.productRepository.getAnalyticsSummary(organizationId);
   }
 }

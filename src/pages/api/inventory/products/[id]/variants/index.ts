@@ -48,9 +48,17 @@ export default async function handleVariantsRequest(
     if (!requireAuth(authResult, response)) return;
 
     const variantRepo = new SupabaseVariantRepository(supabase);
+    const organizationId = authResult.user?.organization_id;
+
+    if (!organizationId) {
+      return void response.status(400).json({
+        error: "User has no organization associated",
+        code: "ORGANIZATION_MISSING",
+      });
+    }
 
     if (request.method === "GET") {
-      const variants = await variantRepo.findByProductId(productId);
+      const variants = await variantRepo.findByProductId(productId, organizationId);
       return void response.status(200).json(variants);
     }
 
@@ -82,7 +90,7 @@ export default async function handleVariantsRequest(
             ? availability_status
             : undefined,
         sell_price: typeof sell_price === "number" ? sell_price : undefined,
-      });
+      }, organizationId);
       return void response.status(201).json(variant);
     }
   } catch (error) {

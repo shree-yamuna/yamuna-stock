@@ -84,6 +84,15 @@ export default async function handleProductImagesRequest(
 
     const imageRepository = new SupabaseImageRepository(supabaseServerClient);
     const imageService = new ImageService(imageRepository);
+    const organizationId = authResult.user?.organization_id;
+
+    if (!organizationId) {
+      response.status(400).json({
+        error: "User has no organization associated",
+        code: "ORGANIZATION_MISSING",
+      });
+      return;
+    }
 
     // Handle POST — Upload product image (admin-only)
     if (request.method === "POST") {
@@ -112,6 +121,7 @@ export default async function handleProductImagesRequest(
             mimetype: request.body.mimeType,
             originalname: filename,
           },
+          organizationId,
           request.body.displayOrder,
         );
 
@@ -152,7 +162,7 @@ export default async function handleProductImagesRequest(
 
       const { imageId } = request.body as DeleteImageRequest;
 
-      await imageService.deleteProductImage(imageId);
+      await imageService.deleteProductImage(imageId, organizationId);
 
       response.status(200).json({
         message: "Image deleted successfully",

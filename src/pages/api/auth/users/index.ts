@@ -8,6 +8,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { getSupabaseServerClient } from "@/core/infrastructure/supabaseClient";
 import { SupabaseUserRepository } from "@/core/repositories/SupabaseUserRepository";
+import { SupabaseOrganizationRepository } from "@/core/repositories/SupabaseOrganizationRepository";
 import { AuthService } from "@/core/services/AuthService";
 import {
   validateAuthSession,
@@ -22,6 +23,7 @@ interface UserProfile {
   email: string;
   display_name: string;
   role: string;
+  organization_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -45,6 +47,7 @@ export default async function handleUserManagementRequest(
   try {
     const supabaseServerClient = getSupabaseServerClient();
     const userRepository = new SupabaseUserRepository(supabaseServerClient);
+    const organizationRepository = new SupabaseOrganizationRepository(supabaseServerClient);
 
     // Validate authentication
     const authResult = await validateAuthSession(
@@ -63,8 +66,18 @@ export default async function handleUserManagementRequest(
         return;
       }
 
-      const authService = new AuthService(userRepository);
-      const allUserProfiles = await authService.findAllUserProfiles();
+      const authService = new AuthService(userRepository, organizationRepository);
+      const organizationId = authResult.userProfile?.organization_id;
+
+      if (!organizationId) {
+        response.status(400).json({
+          error: "User has no organization associated",
+          code: "ORGANIZATION_MISSING",
+        });
+        return;
+      }
+
+      const allUserProfiles = await authService.findAllUserProfiles(organizationId);
 
       response.status(200).json(allUserProfiles);
       return;
@@ -108,11 +121,22 @@ export default async function handleUserManagementRequest(
       }
 
       // Create user profile in database
-      const authService = new AuthService(userRepository);
+      const authService = new AuthService(userRepository, organizationRepository);
+      
+      const organizationId = authResult.userProfile?.organization_id;
+      if (!organizationId) {
+        response.status(400).json({
+          error: "Admin has no organization associated",
+          code: "ORGANIZATION_MISSING",
+        });
+        return;
+      }
+
       const userProfile = await authService.createUserProfile(
         authData.user.id,
         email.toLowerCase(),
         displayName.trim(),
+        organizationId,
       );
 
       response.status(201).json(userProfile);

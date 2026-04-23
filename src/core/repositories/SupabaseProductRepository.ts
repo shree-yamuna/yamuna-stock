@@ -11,6 +11,7 @@ import type {
   Product,
   ProductListItem,
   VariantCatalogItem,
+  VariantSummary,
   ProductDetail,
   CreateProductInput,
   UpdateProductInput,
@@ -24,17 +25,21 @@ import type {
 export class SupabaseProductRepository implements IProductRepository {
   constructor(private readonly supabaseClient: SupabaseClient) {}
 
-  async findAll(filters?: ProductFilters): Promise<ProductListItem[]> {
+  async findAll(
+    organizationId: string,
+    filters?: ProductFilters,
+  ): Promise<ProductListItem[]> {
     let query = this.supabaseClient
       .from("products")
       .select(
         `
-        id, name, purchase_price, sell_price, created_at,
-        product_variants(id, stock_count, availability_status, sell_price, display_order,
+        id, name, purchase_price, sell_price, created_at, organization_id,
+        product_variants(id, color_name, sku, stock_count, availability_status, sell_price, display_order,
           variant_images(url, display_order)
         )
       `,
       )
+      .eq("organization_id", organizationId)
       .order("created_at", { ascending: false });
 
     if (filters?.search) {
@@ -96,6 +101,30 @@ export class SupabaseProductRepository implements IProductRepository {
           }
         }
 
+        // Build variant summaries for expand view
+        const variantSummaries: VariantSummary[] = sortedVariants.map(
+          (v: Record<string, unknown>) => {
+            const images = (
+              (v.variant_images as Record<string, unknown>[]) || []
+            ).sort(
+              (a: Record<string, unknown>, b: Record<string, unknown>) =>
+                ((a.display_order as number) || 0) -
+                ((b.display_order as number) || 0),
+            );
+            return {
+              variant_id: v.id as string,
+              color_name: v.color_name as string,
+              sku: (v.sku as string | null) ?? null,
+              stock_count: (v.stock_count as number) || 0,
+              availability_status:
+                (v.availability_status as AvailabilityStatus) || "Available",
+              sell_price: (v.sell_price as number | null) ?? null,
+              primary_image_url:
+                images.length > 0 ? (images[0].url as string) : null,
+            };
+          },
+        );
+
         return {
           id: row.id as string,
           name: row.name as string,
@@ -105,23 +134,26 @@ export class SupabaseProductRepository implements IProductRepository {
           variant_count: variants.length,
           primary_image_url: primaryImageUrl,
           availability_status: derivedStatus,
+          variants: variantSummaries,
         } satisfies ProductListItem;
       })
       .filter((item): item is ProductListItem => item !== null);
   }
 
   async findAllVariants(
+    organizationId: string,
     filters?: ProductFilters,
   ): Promise<VariantCatalogItem[]> {
     let query = this.supabaseClient
       .from("product_variants")
       .select(
         `
-        id, product_id, color_name, sku, stock_count, availability_status, sell_price, display_order,
+        id, product_id, color_name, sku, stock_count, availability_status, sell_price, display_order, organization_id,
         variant_images(url, display_order),
         products(name, sell_price)
       `,
       )
+      .eq("organization_id", organizationId)
       .order("display_order", { ascending: true });
 
     const { data, error } = await query;
@@ -171,20 +203,24 @@ export class SupabaseProductRepository implements IProductRepository {
       .filter((item): item is VariantCatalogItem => item !== null);
   }
 
-  async findById(productId: string): Promise<ProductDetail | null> {
+  async findById(
+    productId: string,
+    organizationId: string,
+  ): Promise<ProductDetail | null> {
     const { data, error } = await this.supabaseClient
       .from("products")
       .select(
         `
-        id, name, description, purchase_price, sell_price, category_id, created_at, updated_at,
+        id, name, description, purchase_price, sell_price, category_id, organization_id, created_at, updated_at,
         categories(id, name, created_at, updated_at),
         product_variants(
-          id, product_id, color_name, sku, stock_count, availability_status, sell_price, display_order, created_at, updated_at,
+          id, product_id, color_name, sku, stock_count, availability_status, sell_price, display_order, organization_id, created_at, updated_at,
           variant_images(id, variant_id, product_id, url, storage_path, display_order, created_at)
         )
       `,
       )
       .eq("id", productId)
+      .eq("organization_id", organizationId)
       .single();
 
     if (error && error.code !== "PGRST116") {
@@ -211,6 +247,7 @@ export class SupabaseProductRepository implements IProductRepository {
           availability_status: v.availability_status as AvailabilityStatus,
           sell_price: (v.sell_price as number | null) ?? null,
           display_order: v.display_order as number,
+          organization_id: v.organization_id as string,
           created_at: v.created_at as string,
           updated_at: v.updated_at as string,
           images: rawImages
@@ -238,6 +275,7 @@ export class SupabaseProductRepository implements IProductRepository {
       purchase_price: (data.purchase_price as number) || 0,
       sell_price: (data.sell_price as number) || 0,
       category_id: (data.category_id as string | null) ?? null,
+      organization_id: data.organization_id as string,
       created_at: data.created_at as string,
       updated_at: data.updated_at as string,
       category: (data.categories as unknown as Category) ?? null,
@@ -245,7 +283,10 @@ export class SupabaseProductRepository implements IProductRepository {
     };
   }
 
-  async create(data: CreateProductInput): Promise<Product> {
+  async create(
+    data: CreateProductInput,
+    organizationId: string,
+  ): Promise<Product> {
     const { data: product, error } = await this.supabaseClient
       .from("products")
       .insert([
@@ -255,6 +296,7 @@ export class SupabaseProductRepository implements IProductRepository {
           purchase_price: data.purchase_price,
           sell_price: data.sell_price,
           category_id: data.category_id ?? null,
+          organization_id: organizationId,
         },
       ])
       .select()
@@ -264,7 +306,11 @@ export class SupabaseProductRepository implements IProductRepository {
     return product as Product;
   }
 
-  async update(productId: string, data: UpdateProductInput): Promise<Product> {
+  async update(
+    productId: string,
+    data: UpdateProductInput,
+    organizationId: string,
+  ): Promise<Product> {
     const payload: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
     };
@@ -280,6 +326,7 @@ export class SupabaseProductRepository implements IProductRepository {
       .from("products")
       .update(payload)
       .eq("id", productId)
+      .eq("organization_id", organizationId)
       .select()
       .single();
 
@@ -287,29 +334,36 @@ export class SupabaseProductRepository implements IProductRepository {
     return product as Product;
   }
 
-  async delete(productId: string): Promise<void> {
+  async delete(productId: string, organizationId: string): Promise<void> {
     const { error } = await this.supabaseClient
       .from("products")
       .delete()
-      .eq("id", productId);
+      .eq("id", productId)
+      .eq("organization_id", organizationId);
 
     if (error) throw new Error(`Failed to delete product: ${error.message}`);
   }
 
-  async getAnalyticsSummary(): Promise<InventoryAnalytics> {
+  async getAnalyticsSummary(
+    organizationId: string,
+  ): Promise<InventoryAnalytics> {
     // Fetch all products with their variants and categories
     const { data, error } = await this.supabaseClient
       .from("products")
-      .select(`
+      .select(
+        `
         id, purchase_price, sell_price, category_id,
         categories(id, name),
         product_variants(stock_count, availability_status, sell_price)
-      `);
+      `,
+      )
+      .eq("organization_id", organizationId);
 
-    if (error) throw new Error(`Failed to fetch analytics data: ${error.message}`);
+    if (error)
+      throw new Error(`Failed to fetch analytics data: ${error.message}`);
 
     const products = data || [];
-    
+
     let totalProducts = products.length;
     let totalVariants = 0;
     let totalItems = 0;
@@ -318,7 +372,10 @@ export class SupabaseProductRepository implements IProductRepository {
     let totalInventoryValuePurchase = 0;
     let totalInventoryValueSell = 0;
 
-    const categoryMap = new Map<string, { id: string; name: string; count: number }>();
+    const categoryMap = new Map<
+      string,
+      { id: string; name: string; count: number }
+    >();
     const statusCounts: Record<AvailabilityStatus, number> = {
       Available: 0,
       Sold: 0,
@@ -335,14 +392,18 @@ export class SupabaseProductRepository implements IProductRepository {
         if (existing) {
           existing.count++;
         } else {
-          categoryMap.set(category.id, { id: category.id, name: category.name, count: 1 });
+          categoryMap.set(category.id, {
+            id: category.id,
+            name: category.name,
+            count: 1,
+          });
         }
       }
 
       for (const v of variants) {
         const stock = v.stock_count || 0;
         totalItems += stock;
-        
+
         if (stock === 0) outOfStockVariants++;
         else if (stock <= 5) lowStockVariants++;
 
@@ -366,11 +427,15 @@ export class SupabaseProductRepository implements IProductRepository {
       totalInventoryValuePurchase,
       totalInventoryValueSell,
       potentialProfit: totalInventoryValueSell - totalInventoryValuePurchase,
-      categoryDistribution: Array.from(categoryMap.values()).sort((a, b) => b.count - a.count),
-      statusDistribution: Object.entries(statusCounts).map(([status, count]) => ({
-        status: status as AvailabilityStatus,
-        count,
-      })),
+      categoryDistribution: Array.from(categoryMap.values()).sort(
+        (a, b) => b.count - a.count,
+      ),
+      statusDistribution: Object.entries(statusCounts).map(
+        ([status, count]) => ({
+          status: status as AvailabilityStatus,
+          count,
+        }),
+      ),
     };
   }
 }

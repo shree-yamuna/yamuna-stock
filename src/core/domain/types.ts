@@ -10,6 +10,14 @@ export type AvailabilityStatus = "Available" | "Sold" | "Reserved";
 export interface Category {
   id: string;
   name: string;
+  organization_id: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Organization {
+  id: string;
+  name: string;
   created_at: string;
   updated_at: string;
 }
@@ -22,6 +30,7 @@ export interface Product {
   purchase_price: number;
   sell_price: number;
   category_id: string | null;
+  organization_id: string;
   created_at: string;
   updated_at: string;
 }
@@ -45,6 +54,7 @@ export interface ProductVariant {
   stock_count: number;
   availability_status: AvailabilityStatus;
   sell_price: number | null; // null = use product sell_price
+  organization_id: string;
   display_order: number;
   created_at: string;
   updated_at: string;
@@ -69,7 +79,18 @@ export interface VariantCatalogItem {
   primary_image_url: string | null;
 }
 
-// For catalog list — show first variant's image and aggregate stock (kept for backward compat)
+// Variant summary for catalog card expand view
+export interface VariantSummary {
+  variant_id: string;
+  color_name: string;
+  sku: string | null;
+  stock_count: number;
+  availability_status: AvailabilityStatus;
+  sell_price: number | null;
+  primary_image_url: string | null;
+}
+
+// For catalog list — show first variant's image and aggregate stock
 export interface ProductListItem {
   id: string;
   name: string;
@@ -79,6 +100,7 @@ export interface ProductListItem {
   variant_count: number;
   primary_image_url: string | null;
   availability_status: AvailabilityStatus; // derived from variants
+  variants: VariantSummary[];
 }
 
 // Full product detail
@@ -164,6 +186,7 @@ export interface UserProfile {
   email: string;
   display_name: string;
   role: UserRole;
+  organization_id: string | null;
   created_at: string;
   updated_at: string;
 }

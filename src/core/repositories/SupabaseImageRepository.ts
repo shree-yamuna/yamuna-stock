@@ -20,6 +20,7 @@ export class SupabaseImageRepository implements IImageRepository {
     file: Buffer,
     filename: string,
     mimeType: string,
+    organizationId: string
   ): Promise<VariantImage> {
     const fileExtension = filename.split(".").pop() || "jpg";
     const uniqueFilename = `${uuidv4()}.${fileExtension}`;
@@ -44,6 +45,7 @@ export class SupabaseImageRepository implements IImageRepository {
         .from("variant_images")
         .select("display_order")
         .eq("product_id", productId)
+        .eq("organization_id", organizationId)
         .order("display_order", { ascending: false })
         .limit(1);
 
@@ -65,6 +67,7 @@ export class SupabaseImageRepository implements IImageRepository {
           url: publicUrl,
           storage_path: storagePath,
           display_order: nextDisplayOrder,
+          organization_id: organizationId,
         },
       ])
       .select()
@@ -80,11 +83,12 @@ export class SupabaseImageRepository implements IImageRepository {
     return imageRecord as VariantImage;
   }
 
-  async delete(imageId: string): Promise<void> {
+  async delete(imageId: string, organizationId: string): Promise<void> {
     const { data: imageRecord, error: fetchError } = await this.supabaseClient
       .from("variant_images")
       .select("storage_path")
       .eq("id", imageId)
+      .eq("organization_id", organizationId)
       .single();
 
     if (fetchError) {
@@ -107,7 +111,8 @@ export class SupabaseImageRepository implements IImageRepository {
     const { error: deleteDbError } = await this.supabaseClient
       .from("variant_images")
       .delete()
-      .eq("id", imageId);
+      .eq("id", imageId)
+      .eq("organization_id", organizationId);
 
     if (deleteDbError) {
       throw new Error(
@@ -116,11 +121,12 @@ export class SupabaseImageRepository implements IImageRepository {
     }
   }
 
-  async deleteAllForProduct(productId: string): Promise<void> {
+  async deleteAllForProduct(productId: string, organizationId: string): Promise<void> {
     const { data: images, error: fetchError } = await this.supabaseClient
       .from("variant_images")
       .select("storage_path")
-      .eq("product_id", productId);
+      .eq("product_id", productId)
+      .eq("organization_id", organizationId);
 
     if (fetchError) {
       throw new Error(`Failed to fetch product images: ${fetchError.message}`);
@@ -144,7 +150,8 @@ export class SupabaseImageRepository implements IImageRepository {
     const { error: deleteDbError } = await this.supabaseClient
       .from("variant_images")
       .delete()
-      .eq("product_id", productId);
+      .eq("product_id", productId)
+      .eq("organization_id", organizationId);
 
     if (deleteDbError) {
       throw new Error(
@@ -153,11 +160,12 @@ export class SupabaseImageRepository implements IImageRepository {
     }
   }
 
-  async findByProductId(productId: string): Promise<VariantImage[]> {
+  async findByProductId(productId: string, organizationId: string): Promise<VariantImage[]> {
     const { data, error } = await this.supabaseClient
       .from("variant_images")
       .select("*")
       .eq("product_id", productId)
+      .eq("organization_id", organizationId)
       .order("display_order", { ascending: true });
 
     if (error) {

@@ -43,10 +43,11 @@ export class SupabaseUserRepository implements IUserRepository {
     return data || null;
   }
 
-  async findAll(): Promise<UserProfile[]> {
+  async findAll(organizationId: string): Promise<UserProfile[]> {
     const { data, error } = await this.supabaseClient
       .from("users")
       .select("*")
+      .eq("organization_id", organizationId)
       .order("created_at", { ascending: true });
 
     if (error) {
@@ -60,6 +61,8 @@ export class SupabaseUserRepository implements IUserRepository {
     authId: string,
     email: string,
     displayName: string,
+    organizationId: string,
+    role: UserRole = "user",
   ): Promise<UserProfile> {
     const { data, error } = await this.supabaseClient
       .from("users")
@@ -68,7 +71,8 @@ export class SupabaseUserRepository implements IUserRepository {
           auth_id: authId,
           email: email.toLowerCase(),
           display_name: displayName.trim(),
-          role: "user", // Default role is "user" (least privilege)
+          organization_id: organizationId,
+          role,
         },
       ])
       .select()
@@ -85,11 +89,12 @@ export class SupabaseUserRepository implements IUserRepository {
     return data;
   }
 
-  async updateRole(userId: string, role: UserRole): Promise<UserProfile> {
+  async updateRole(userId: string, role: UserRole, organizationId: string): Promise<UserProfile> {
     const { data, error } = await this.supabaseClient
       .from("users")
       .update({ role })
       .eq("id", userId)
+      .eq("organization_id", organizationId)
       .select()
       .single();
 
@@ -100,11 +105,12 @@ export class SupabaseUserRepository implements IUserRepository {
     return data;
   }
 
-  async delete(userId: string): Promise<void> {
+  async delete(userId: string, organizationId: string): Promise<void> {
     const { error } = await this.supabaseClient
       .from("users")
       .delete()
-      .eq("id", userId);
+      .eq("id", userId)
+      .eq("organization_id", organizationId);
 
     if (error) {
       throw new Error(`Failed to delete user profile: ${error.message}`);

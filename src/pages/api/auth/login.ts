@@ -9,6 +9,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { supabaseClient } from "@/core/infrastructure/supabaseClient";
 import { SupabaseUserRepository } from "@/core/repositories/SupabaseUserRepository";
+import { SupabaseOrganizationRepository } from "@/core/repositories/SupabaseOrganizationRepository";
 import { AuthService } from "@/core/services/AuthService";
 import { validateLoginCredentials } from "@/core/domain/validation";
 
@@ -32,6 +33,7 @@ interface LoginSuccessResponse {
     email: string;
     display_name: string;
     role: string;
+    organization_id: string | null;
   } | null;
 }
 
@@ -86,7 +88,8 @@ export default async function handleLoginRequest(
 
     // Fetch or create user profile
     const userRepository = new SupabaseUserRepository(supabaseClient);
-    const authService = new AuthService(userRepository);
+    const organizationRepository = new SupabaseOrganizationRepository(supabaseClient);
+    const authService = new AuthService(userRepository, organizationRepository);
 
     let userProfile = await authService.findUserProfileByAuthId(data.user.id);
 

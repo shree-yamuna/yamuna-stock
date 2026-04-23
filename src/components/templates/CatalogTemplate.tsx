@@ -1,30 +1,36 @@
 /**
  * CatalogTemplate Component
  *
- * Variant-per-card inventory grid.
- * 320px+: 2 columns, horizontal-scroll stat pills.
- * iPhone safe-area aware.
+ * Product rows with expandable variant image grids.
+ * Each product is a row — tap to expand and see all variant images with stock.
+ * Main use case: visually identify product by image, check stock per variant.
  * Pure component: no data fetching.
  */
 
 import React from "react";
 import { SearchFilterBar } from "@/components/organisms/SearchFilterBar";
-import { ProductCard } from "@/components/organisms/ProductCard";
+import {
+  ProductCatalogCard,
+  VariantImageCard,
+} from "@/components/organisms/ProductCatalogCard";
 import { Button } from "@/components/atoms/Button";
 import type {
-  VariantCatalogItem,
+  ProductListItem,
   ProductFilters,
   AvailabilityStatus,
 } from "@/core/domain/types";
 
 interface CatalogTemplateProps {
-  variants: VariantCatalogItem[];
+  products: ProductListItem[];
   filters: ProductFilters;
   isAdmin: boolean;
   isLoading?: boolean;
+  expandedProductId: string | null;
+  onToggleExpand: (productId: string) => void;
   onFilterChange: (filters: ProductFilters) => void;
-  onVariantClick: (productId: string) => void;
+  onProductClick: (productId: string) => void;
   onCreateClick?: () => void;
+  onSellOne: (productId: string, variantId: string) => void;
 }
 
 function StatPill({
@@ -63,22 +69,37 @@ function StatPill({
 }
 
 export function CatalogTemplate({
-  variants,
+  products,
   filters,
   isAdmin,
   isLoading = false,
+  expandedProductId,
+  onToggleExpand,
   onFilterChange,
-  onVariantClick,
+  onProductClick,
   onCreateClick,
+  onSellOne,
 }: CatalogTemplateProps): React.ReactElement {
-  const total = variants.length;
-  const available = variants.filter(
+  // Count variants across all products for stat pills
+  const allVariants = products.flatMap((p) => p.variants);
+  const totalVariants = allVariants.length;
+  const availableVariants = allVariants.filter(
     (v) => v.availability_status === "Available",
   ).length;
-  const sold = variants.filter((v) => v.availability_status === "Sold").length;
-  const reserved = variants.filter(
+  const soldVariants = allVariants.filter(
+    (v) => v.availability_status === "Sold",
+  ).length;
+  const reservedVariants = allVariants.filter(
     (v) => v.availability_status === "Reserved",
   ).length;
+
+  // Filter products: show product if ANY of its variants match the status filter
+  const filteredProducts = filters.status
+    ? products.filter((p) =>
+        p.variants.some((v) => v.availability_status === filters.status),
+      )
+    : products;
+
   const hasFilters = !!(filters.search || filters.status);
 
   const setStatus = (status: AvailabilityStatus | undefined) =>
@@ -86,32 +107,32 @@ export function CatalogTemplate({
 
   return (
     <div className="py-4 space-y-4">
-      {/* Stat pills row — horizontal scroll on 320px, no wrap */}
+      {/* Stat pills row */}
       <div className="flex items-center gap-2 overflow-x-auto px-3 sm:px-6 pb-0.5 scrollbar-none">
         <StatPill
           label="All"
-          value={total}
+          value={totalVariants}
           dotColor="bg-primary"
           active={!filters.status}
           onClick={() => setStatus(undefined)}
         />
         <StatPill
           label="Available"
-          value={available}
+          value={availableVariants}
           dotColor="bg-emerald-500"
           active={filters.status === "Available"}
           onClick={() => setStatus("Available")}
         />
         <StatPill
           label="Sold"
-          value={sold}
+          value={soldVariants}
           dotColor="bg-rose-500"
           active={filters.status === "Sold"}
           onClick={() => setStatus("Sold")}
         />
         <StatPill
           label="Reserved"
-          value={reserved}
+          value={reservedVariants}
           dotColor="bg-amber-500"
           active={filters.status === "Reserved"}
           onClick={() => setStatus("Reserved")}
@@ -176,68 +197,114 @@ export function CatalogTemplate({
       )}
 
       {/* Empty State */}
-      {!isLoading && variants.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-          <div className="w-16 h-16 bg-secondary rounded-2xl flex items-center justify-center mb-3">
-            <svg
-              className="w-8 h-8 text-muted-foreground/40"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-              />
-            </svg>
-          </div>
-          <p className="text-base font-semibold text-foreground">
-            {hasFilters ? "No variants found" : "No products yet"}
+      {!isLoading &&
+        (() => {
+          const isEmpty = filters.status
+            ? !products.some((p) =>
+                p.variants.some(
+                  (v) => v.availability_status === filters.status,
+                ),
+              )
+            : filteredProducts.length === 0;
+          if (!isEmpty) return null;
+          return (
+            <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
+              <div className="w-16 h-16 bg-secondary rounded-2xl flex items-center justify-center mb-3">
+                <svg
+                  className="w-8 h-8 text-muted-foreground/40"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={1.5}
+                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                  />
+                </svg>
+              </div>
+              <p className="text-base font-semibold text-foreground">
+                {hasFilters ? "No variants found" : "No products yet"}
+              </p>
+              <p className="text-sm text-muted-foreground mt-1">
+                {hasFilters
+                  ? "Try a different filter"
+                  : "Add your first product"}
+              </p>
+              {hasFilters && (
+                <button
+                  onClick={() => onFilterChange({})}
+                  className="mt-3 text-sm font-semibold text-primary"
+                >
+                  Clear filters
+                </button>
+              )}
+              {!hasFilters && isAdmin && (
+                <Button
+                  onClick={onCreateClick}
+                  variant="primary"
+                  size="sm"
+                  className="mt-4"
+                >
+                  + Add Product
+                </Button>
+              )}
+            </div>
+          );
+        })()}
+
+      {/* Product rows — vertical list (no status filter) */}
+      {!isLoading && filteredProducts.length > 0 && !filters.status && (
+        <div className="px-3 sm:px-6 space-y-2">
+          {filteredProducts.map((product) => (
+            <ProductCatalogCard
+              key={product.id}
+              product={product}
+              isExpanded={expandedProductId === product.id}
+              onToggleExpand={() => onToggleExpand(product.id)}
+              onNavigate={() => onProductClick(product.id)}
+              onSellOne={onSellOne}
+            />
+          ))}
+          <p className="text-xs text-center text-muted-foreground mt-4 pb-2">
+            {filteredProducts.length} product
+            {filteredProducts.length !== 1 ? "s" : ""}
           </p>
-          <p className="text-sm text-muted-foreground mt-1">
-            {hasFilters ? "Try a different filter" : "Add your first saree"}
-          </p>
-          {hasFilters && (
-            <button
-              onClick={() => onFilterChange({})}
-              className="mt-3 text-sm font-semibold text-primary"
-            >
-              Clear filters
-            </button>
-          )}
-          {!hasFilters && isAdmin && (
-            <Button
-              onClick={onCreateClick}
-              variant="primary"
-              size="sm"
-              className="mt-4"
-            >
-              + Add Product
-            </Button>
-          )}
         </div>
       )}
 
-      {/* Grid — 2 cols on 320px, 3 on sm, 4 on lg, 5 on xl */}
-      {!isLoading && variants.length > 0 && (
-        <div className="px-3 sm:px-6">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4">
-            {variants.map((variant) => (
-              <ProductCard
-                key={variant.variant_id}
-                variant={variant}
-                onClick={() => onVariantClick(variant.product_id)}
-              />
-            ))}
-          </div>
-          <p className="text-xs text-center text-muted-foreground mt-4 pb-2">
-            {variants.length} item{variants.length !== 1 ? "s" : ""}
-            {hasFilters && " · filtered"}
-          </p>
-        </div>
-      )}
+      {/* Flat variant grid — when status filter is active, show only matching variant cards */}
+      {!isLoading &&
+        filters.status &&
+        (() => {
+          const matchingVariants = products.flatMap((p) =>
+            p.variants
+              .filter((v) => v.availability_status === filters.status)
+              .map((v) => ({ variant: v, product: p })),
+          );
+          if (matchingVariants.length === 0) return null;
+          return (
+            <div className="px-3 sm:px-6">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+                {matchingVariants.map(({ variant, product }) => (
+                  <VariantImageCard
+                    key={variant.variant_id}
+                    variant={variant}
+                    productId={product.id}
+                    productSellPrice={product.sell_price}
+                    productName={product.name}
+                    onSellOne={onSellOne}
+                  />
+                ))}
+              </div>
+              <p className="text-xs text-center text-muted-foreground mt-4 pb-2">
+                {matchingVariants.length} variant
+                {matchingVariants.length !== 1 ? "s" : ""} · filtered
+              </p>
+            </div>
+          );
+        })()}
     </div>
   );
 }

@@ -201,7 +201,12 @@ export const getServerSideProps: GetServerSideProps<
       productRepository,
     );
 
-    const categories = await categoryService.findAllCategories();
+    const organizationId = authResult.userProfile.organization_id;
+    if (!organizationId) {
+      return { redirect: { destination: "/login", permanent: false } };
+    }
+
+    const categories = await categoryService.findAllCategories(organizationId);
 
     return {
       props: {

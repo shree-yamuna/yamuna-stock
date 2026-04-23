@@ -86,10 +86,19 @@ export default async function handleCategoryDetailRequest(
       categoryRepository,
       productRepository,
     );
+    const organizationId = authResult.user?.organization_id;
+
+    if (!organizationId) {
+      response.status(400).json({
+        error: "User has no organization associated",
+        code: "ORGANIZATION_MISSING",
+      });
+      return;
+    }
 
     // Handle GET — Get category by id (auth required)
     if (request.method === "GET") {
-      const category = await categoryRepository.findById(id);
+      const category = await categoryRepository.findById(id, organizationId);
 
       if (!category) {
         response.status(404).json({
@@ -124,6 +133,7 @@ export default async function handleCategoryDetailRequest(
       const updatedCategory = await categoryService.renameCategory(
         id,
         name.trim(),
+        organizationId,
       );
 
       response.status(200).json(updatedCategory);
@@ -136,7 +146,7 @@ export default async function handleCategoryDetailRequest(
         return;
       }
 
-      await categoryService.deleteCategory(id);
+      await categoryService.deleteCategory(id, organizationId);
 
       response.status(200).json({
         message: "Category deleted successfully",

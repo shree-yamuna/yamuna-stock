@@ -18,6 +18,8 @@ import { parseCookies } from "./cookieParser";
 export interface AuthValidationResult {
   authenticated: boolean;
   userProfile: UserProfile | null;
+  /** Convenience alias for userProfile */
+  user: UserProfile | null;
   authId: string | null;
   error?: string;
 }
@@ -53,6 +55,7 @@ export async function validateAuthSession(
     return {
       authenticated: false,
       userProfile: null,
+      user: null,
       authId: null,
       error: "Missing Authorization header or auth cookie",
     };
@@ -68,6 +71,7 @@ export async function validateAuthSession(
     return {
       authenticated: false,
       userProfile: null,
+      user: null,
       authId: null,
       error: "Invalid or expired authentication token",
     };
@@ -83,6 +87,7 @@ export async function validateAuthSession(
     email: user.email ?? "",
     display_name: "",
     role: "user",
+    organization_id: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };
@@ -90,6 +95,7 @@ export async function validateAuthSession(
   return {
     authenticated: true,
     userProfile: resolvedProfile,
+    user: resolvedProfile,
     authId: user.id,
   };
 }
