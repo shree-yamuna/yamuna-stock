@@ -6,7 +6,6 @@
 
 import React from "react";
 import { LoginForm } from "@/components/organisms/LoginForm";
-import Link from "next/link";
 
 interface LoginTemplateProps {
   onSubmit: (email: string, password: string) => Promise<void>;
@@ -52,7 +51,7 @@ export function LoginTemplate({
         {/* Login Form Card */}
         <div className="glass rounded-[2rem] p-8 sm:p-10 shadow-2xl relative overflow-hidden group transition-all duration-500 hover:shadow-primary/5">
           <div className="absolute top-0 right-0 -mr-16 -mt-16 w-32 h-32 bg-primary/5 rounded-full blur-3xl group-hover:bg-primary/10 transition-colors"></div>
-          
+
           <div className="relative">
             <h2 className="text-2xl font-bold text-foreground mb-8">
               Welcome back
@@ -66,25 +65,25 @@ export function LoginTemplate({
 
             {/* Support/Links */}
             <div className="mt-8 pt-8 border-t border-border flex flex-col items-center space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Don't have an account?{" "}
-                <Link
-                  href="/signup"
-                  className="text-primary font-bold hover:underline underline-offset-4"
-                >
-                  Create one now
-                </Link>
-              </p>
-              
               <div className="flex gap-4">
-                <a href="#" className="text-xs text-muted-foreground hover:text-primary transition-colors">Help Center</a>
+                <a
+                  href="#"
+                  className="text-xs text-muted-foreground hover:text-primary transition-colors"
+                >
+                  Help Center
+                </a>
                 <span className="text-border">•</span>
-                <a href="#" className="text-xs text-muted-foreground hover:text-primary transition-colors">Privacy Policy</a>
+                <a
+                  href="#"
+                  className="text-xs text-muted-foreground hover:text-primary transition-colors"
+                >
+                  Privacy Policy
+                </a>
               </div>
             </div>
           </div>
         </div>
-        
+
         <p className="text-center text-xs text-muted-foreground/60 uppercase tracking-widest font-bold">
           Empowering your fashion business
         </p>
