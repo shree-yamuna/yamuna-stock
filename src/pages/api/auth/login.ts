@@ -88,7 +88,9 @@ export default async function handleLoginRequest(
 
     // Fetch or create user profile
     const userRepository = new SupabaseUserRepository(supabaseClient);
-    const organizationRepository = new SupabaseOrganizationRepository(supabaseClient);
+    const organizationRepository = new SupabaseOrganizationRepository(
+      supabaseClient,
+    );
     const authService = new AuthService(userRepository, organizationRepository);
 
     let userProfile = await authService.findUserProfileByAuthId(data.user.id);
@@ -103,9 +105,13 @@ export default async function handleLoginRequest(
     }
 
     // Set auth token in cookie for server-side validation
+    // Max-Age=604800 = 7 days (matches typical session duration)
+    // Secure flag will be added in production (HTTPS)
+    const isProduction = process.env.NODE_ENV === "production";
+    const secureCookie = isProduction ? "; Secure" : "";
     response.setHeader(
       "Set-Cookie",
-      `auth_token=${data.session.access_token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=3600`,
+      `auth_token=${data.session.access_token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800${secureCookie}`,
     );
 
     // Return success response

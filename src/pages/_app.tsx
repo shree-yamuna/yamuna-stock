@@ -25,6 +25,7 @@ export default function App({ Component, pageProps }: AppProps) {
       await fetch("/api/auth/logout", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
+        credentials: "include", // Include cookies in request
       });
     } catch {
       // ignore errors

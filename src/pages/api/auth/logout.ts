@@ -61,6 +61,12 @@ export default async function handleLogoutRequest(
       return;
     }
 
+    // Clear auth cookie
+    response.setHeader(
+      "Set-Cookie",
+      "auth_token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0",
+    );
+
     // Return success response
     response.status(200).json({
       message: "Successfully logged out",

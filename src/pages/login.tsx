@@ -21,25 +21,35 @@ export default function LoginPage(): React.ReactElement {
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        const token = localStorage.getItem("access_token");
-        if (!token) {
-          // No token, stay on login page
-          return;
-        }
-
+        // First check if session cookie exists (server-side auth)
+        // The cookie is HttpOnly so we can't read it directly, but we can check the session endpoint
         const response = await fetch("/api/auth/session", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          credentials: "include", // Include cookies in request
         });
 
         if (response.ok) {
-          // User is authenticated, redirect to catalog
+          // User is authenticated via cookie, redirect to catalog
           router.push("/");
-        } else {
-          // Token is invalid, clear it
-          localStorage.removeItem("access_token");
-          localStorage.removeItem("refresh_token");
+          return;
+        }
+
+        // Fallback: check localStorage for client-side token
+        const token = localStorage.getItem("access_token");
+        if (token) {
+          const tokenResponse = await fetch("/api/auth/session", {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          });
+
+          if (tokenResponse.ok) {
+            // User is authenticated, redirect to catalog
+            router.push("/");
+          } else {
+            // Token is invalid, clear it
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("refresh_token");
+          }
         }
       } catch (error) {
         // Not authenticated, stay on login page

@@ -60,7 +60,10 @@ export default function CatalogPage({
 
       const response = await fetch(
         `/api/inventory/products?${queryParams.toString()}`,
-        { headers: { Authorization: `Bearer ${token}` } },
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          credentials: "include", // Include cookies for auth
+        },
       );
       if (response.ok) setProducts(await response.json());
     } catch (error) {
@@ -132,6 +135,7 @@ export default function CatalogPage({
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
+          credentials: "include", // Include cookies for auth
           body: JSON.stringify({ quantity: 1 }),
         },
       );
@@ -140,6 +144,7 @@ export default function CatalogPage({
         // Revert on failure — refetch products
         const refetchResponse = await fetch(`/api/inventory/products`, {
           headers: { Authorization: `Bearer ${token}` },
+          credentials: "include",
         });
         if (refetchResponse.ok) setProducts(await refetchResponse.json());
       }
