@@ -12,8 +12,6 @@
 [functions]
   # Increase memory for faster cold starts
   node_bundler = "esbuild"
-  # Keep functions warm longer (reduce cold starts)
-  included_files = ["node_modules/**"]
 
 # Headers for caching and performance
 [[headers]]
