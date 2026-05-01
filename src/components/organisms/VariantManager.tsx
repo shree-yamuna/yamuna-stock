@@ -5,6 +5,9 @@
  * Each variant card shows: color_name, sku, stock_count, availability_status, sell_price override, images.
  * Admin can add/edit/delete variants and upload images per variant.
  * Pure component: receives variants and callbacks, no data fetching.
+ *
+ * PERFORMANCE OPTIMIZATION: Implements optimistic UI for image uploads.
+ * Images show IMMEDIATELY from local file while uploading in background.
  */
 
 "use client";
@@ -98,6 +101,15 @@ function VariantCard({
   );
   const [saving, setSaving] = useState(false);
 
+  // OPTIMISTIC UI: Track images being uploaded with local preview
+  const [uploadingImages, setUploadingImages] = useState<
+    Array<{
+      id: string;
+      localUrl: string;
+      file: File;
+    }>
+  >([]);
+
   const isLow = variant.stock_count > 0 && variant.stock_count <= 5;
   const isOut = variant.stock_count === 0;
 
@@ -139,7 +151,26 @@ function VariantCard({
       return;
     }
 
-    await onImageUpload(file);
+    // OPTIMISTIC UI: Show image IMMEDIATELY from local file
+    const localUrl = URL.createObjectURL(file);
+    const tempId = `temp-${Date.now()}`;
+
+    setUploadingImages((prev) => [...prev, { id: tempId, localUrl, file }]);
+
+    // Upload in background (compression + upload happens here)
+    try {
+      await onImageUpload(file);
+      // Remove from uploading state after successful upload
+      setUploadingImages((prev) => prev.filter((img) => img.id !== tempId));
+      // Clean up object URL to prevent memory leaks
+      URL.revokeObjectURL(localUrl);
+    } catch (error) {
+      // On error, remove the optimistic image
+      setUploadingImages((prev) => prev.filter((img) => img.id !== tempId));
+      URL.revokeObjectURL(localUrl);
+      alert("Failed to upload image. Please try again.");
+    }
+
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -398,6 +429,7 @@ function VariantCard({
       {/* Images */}
       <div className="p-3">
         <div className="flex gap-2 flex-wrap">
+          {/* Show uploaded images from server */}
           {variant.images.map((img, idx) => (
             <div
               key={img.id}
@@ -434,6 +466,24 @@ function VariantCard({
             </div>
           ))}
 
+          {/* OPTIMISTIC UI: Show uploading images with spinner overlay */}
+          {uploadingImages.map((img) => (
+            <div
+              key={img.id}
+              className="relative w-16 h-16 rounded-xl overflow-hidden bg-secondary ring-2 ring-primary shrink-0"
+            >
+              <img
+                src={img.localUrl}
+                alt="Uploading..."
+                className="w-full h-full object-cover"
+              />
+              {/* Uploading overlay with spinner */}
+              <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              </div>
+            </div>
+          ))}
+
           {isAdmin && (
             <>
               <input
@@ -467,9 +517,13 @@ function VariantCard({
             </>
           )}
 
-          {variant.images.length === 0 && !isAdmin && (
-            <p className="text-xs text-muted-foreground py-2">No images yet</p>
-          )}
+          {variant.images.length === 0 &&
+            uploadingImages.length === 0 &&
+            !isAdmin && (
+              <p className="text-xs text-muted-foreground py-2">
+                No images yet
+              </p>
+            )}
         </div>
       </div>
     </div>

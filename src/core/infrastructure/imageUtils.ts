@@ -16,10 +16,10 @@ interface CompressionOptions {
 }
 
 const DEFAULT_OPTIONS: CompressionOptions = {
-  maxSizeMB: 0.3, // 300KB max — plenty for catalog images
-  maxWidthOrHeight: 1200, // 1200px max dimension — covers retina mobile
+  maxSizeMB: 0.5, // 500KB max — faster compression, still reasonable size
+  maxWidthOrHeight: 1000, // 1000px max — faster processing
   useWebWorker: true,
-  initialQuality: 0.7, // 70% quality — good balance for product photos
+  initialQuality: 0.75, // 75% quality — faster compression
 };
 
 export async function compressImage(

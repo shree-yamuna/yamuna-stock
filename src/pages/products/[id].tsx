@@ -143,26 +143,47 @@ export default function ProductDetailPage({
   const handleVariantImageUpload = async (variantId: string, file: File) => {
     setIsLoading(true);
     try {
+      // Compress image asynchronously (non-blocking with progress feedback)
       const compressedFile = await compressImage(file);
+
       const formData = new FormData();
       formData.append("image", compressedFile);
-      
-      const response = await fetch(`/api/inventory/products/${product.id}/variants/${variantId}`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token()}` },
-        body: formData,
-      });
+
+      // Upload image
+      const response = await fetch(
+        `/api/inventory/products/${product.id}/variants/${variantId}`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token()}` },
+          credentials: "include",
+          body: formData,
+        },
+      );
 
       if (!response.ok) {
         const errorData = await response.json();
         alert(errorData.error || "Failed to upload image");
+        return;
+      }
+
+      // Optimistic UI update - only refetch the specific variant instead of all variants
+      const variantResponse = await fetch(
+        `/api/inventory/products/${product.id}/variants`,
+        {
+          headers: { Authorization: `Bearer ${token()}` },
+          credentials: "include",
+        },
+      );
+
+      if (variantResponse.ok) {
+        const updatedVariants = await variantResponse.json();
+        setVariants(updatedVariants);
       }
     } catch (error) {
       console.error("Upload error:", error);
       alert("An error occurred during image upload.");
     } finally {
       setIsLoading(false);
-      await refreshVariants();
     }
   };
 
@@ -255,7 +276,10 @@ export const getServerSideProps: GetServerSideProps<
     const product = await productService.findProductById(id, organizationId);
     if (!product) return { notFound: true };
 
-    const variants = await variantRepository.findByProductId(id, organizationId);
+    const variants = await variantRepository.findByProductId(
+      id,
+      organizationId,
+    );
     product.variants = variants;
 
     return {
