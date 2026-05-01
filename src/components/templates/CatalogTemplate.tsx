@@ -107,62 +107,69 @@ export function CatalogTemplate({
 
   return (
     <div className="py-4 space-y-4">
-      {/* Stat pills row */}
-      <div className="flex items-center gap-2 overflow-x-auto px-3 sm:px-6 pb-0.5 scrollbar-none">
-        <StatPill
-          label="All"
-          value={totalVariants}
-          dotColor="bg-primary"
-          active={!filters.status}
-          onClick={() => setStatus(undefined)}
-        />
-        <StatPill
-          label="Available"
-          value={availableVariants}
-          dotColor="bg-emerald-500"
-          active={filters.status === "Available"}
-          onClick={() => setStatus("Available")}
-        />
-        <StatPill
-          label="Sold"
-          value={soldVariants}
-          dotColor="bg-rose-500"
-          active={filters.status === "Sold"}
-          onClick={() => setStatus("Sold")}
-        />
-        <StatPill
-          label="Reserved"
-          value={reservedVariants}
-          dotColor="bg-amber-500"
-          active={filters.status === "Reserved"}
-          onClick={() => setStatus("Reserved")}
-        />
-
-        {isAdmin && (
-          <div className="shrink-0 ml-auto pl-2">
-            <Button
-              onClick={onCreateClick}
-              variant="primary"
-              size="sm"
-              disabled={isLoading}
-            >
-              <svg
-                className="w-3.5 h-3.5 mr-1"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2.5}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-              Add
-            </Button>
+      {/* Stat pills + Add button */}
+      <div className="px-3 sm:px-6 space-y-2">
+        {/* Top row: pills left, Add button right — always visible */}
+        <div className="flex items-center gap-2">
+          {/* Scrollable pills */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-0.5 scrollbar-none min-w-0 flex-1">
+            <StatPill
+              label="All"
+              value={totalVariants}
+              dotColor="bg-primary"
+              active={!filters.status}
+              onClick={() => setStatus(undefined)}
+            />
+            <StatPill
+              label="Available"
+              value={availableVariants}
+              dotColor="bg-emerald-500"
+              active={filters.status === "Available"}
+              onClick={() => setStatus("Available")}
+            />
+            <StatPill
+              label="Sold"
+              value={soldVariants}
+              dotColor="bg-rose-500"
+              active={filters.status === "Sold"}
+              onClick={() => setStatus("Sold")}
+            />
+            <StatPill
+              label="Reserved"
+              value={reservedVariants}
+              dotColor="bg-amber-500"
+              active={filters.status === "Reserved"}
+              onClick={() => setStatus("Reserved")}
+            />
           </div>
-        )}
+
+          {/* Add button — always visible, never scrolls away */}
+          {isAdmin && (
+            <div className="shrink-0">
+              <Button
+                onClick={onCreateClick}
+                variant="primary"
+                size="sm"
+                disabled={isLoading}
+              >
+                <svg
+                  className="w-3.5 h-3.5 mr-1"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2.5}
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                Add
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Search */}
